@@ -28,11 +28,18 @@ for m in re.finditer(r'gettext_noop\(\s*(".*?")\s*\)',s):
 assert len(labels)-1==s.count('gettext_noop(')-s.count('gettext_noop( text )')
 write('Buttons.csv',labels)
 dialogs=[['Источник','Строка','Заголовок EN','Заголовок RU','Текст EN','Текст RU']]
-for file in ['game_newgame','game_loadgame','game_mainmenu']:
+for file in ['game_newgame','game_loadgame','game_mainmenu','dialog_game_settings','dialog_graphics_settings','dialog_audio']:
     v=source(file)
     for m in re.finditer(r'showStandardTextMessage\(\s*_\(\s*(".*?")\s*\),\s*_\(\s*(".*?")\s*\)',v,re.S):
         if len(m[1])>120 or ');' in m[2]:continue
         h,t=[ast.literal_eval(' '.join(re.findall(r'"(?:\\.|[^"\\])*"',x))) for x in m.groups()]
+        dialogs.append([file+'.cpp',v.count('\n',0,m.start())+1,plain(h),ru(h),plain(t),ru(t)])
+# The language and resolution selectors build the heading and message separately.
+for file in ['dialog_language_selection','dialog_resolution']:
+    v=source(file)
+    pattern=r'\bText header\(\s*_\(\s*("[^"]+")\s*\),[^;]+;\s*fheroes2::Text body\(\s*_\(\s*("[^"]+")\s*\)'
+    for m in re.finditer(pattern,v):
+        h,t=map(ast.literal_eval,m.groups())
         dialogs.append([file+'.cpp',v.count('\n',0,m.start())+1,plain(h),ru(h),plain(t),ru(t)])
 overrides={'Load Game':'Загрузить игру'}
 for n,row in enumerate(dialogs):

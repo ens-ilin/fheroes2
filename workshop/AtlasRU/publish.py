@@ -20,6 +20,10 @@ screens.update({'../TextRU/files-02/files.png':'Файловое меню · с�
 screens['../TextRU/scenario-02/regular/list.png']='Список карт'
 screens.update({'../TextRU/scenario-02/final/'+k+'.png':v for k,v in {
     'list':'Тестовая карта','size':'Размеры карт','time':'Срок победы','detail-gold':'Запас золота'}.items()})
+screens.update({'../TextRU/settings-01/'+k+'.png':v for k,v in {
+    'settings':'Настройки игры','language':'Язык игры','keys':'Горячие клавиши'}.items()})
+screens.update({'../TextRU/settings-02/'+k+'.png':v for k,v in {
+    'keys3':'Клавиши кампаний','graphics':'Графика','resolution':'Разрешение','audio':'Звук'}.items()})
 page=page.replace('/*READER*/',(out/'reader.js').read_text('utf8')).replace('/*SCREENS*/',json.dumps({k:v for k,v in screens.items() if (out/k).is_file()},ensure_ascii=False))
 temp=out/'atlas.tmp'
 temp.write_text(page,'utf8')
