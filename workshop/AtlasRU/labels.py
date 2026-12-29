@@ -1,0 +1,45 @@
+"""Index local button strings, source sites and Russian equivalents."""
+from inventory import *
+import gettext, ast
+with (game/'files/lang/ru.mo').open('rb') as f: mo=gettext.GNUTranslations(f)
+files=code()
+def source(name):return next(v for k,v in files.items() if k.endswith('/'+name+'.cpp'))
+def plain(s):return s.replace('\n',' / ')
+def ru(k):return plain(mo._catalog.get(k,'—'))
+s=source('agg_image')
+labels=[['Кнопка или группа ICN','Ключ EN','Словарь RU','Поле текста','Покой x,y','Нажатие x,y','agg_image.cpp','Прямые ссылки в коде']]
+cases=list(re.finditer(r'case ICN::(\w+)\s*:',s))
+refs=defaultdict(set)
+for p,v in files.items():
+    if p.endswith(('/icn.cpp','/icn.h','/agg_image.cpp')):continue
+    for m in re.finditer(r'\bICN::(\w+)',v):refs[m[1]].add(Path(p).name)
+for m in re.finditer(r'gettext_noop\(\s*(".*?")\s*\)',s):
+    k=ast.literal_eval(m[1])
+    i=max(i for i,c in enumerate(cases) if c.start()<m.start())
+    j=i
+    while j and not s[cases[j-1].end():cases[j].start()].strip(): j-=1
+    ids=[c[1] for c in cases[j:i+1]]
+    tail=s[m.end():s.index(';',m.end())]
+    coords=re.findall(r'\{\s*(-?\d+),\s*(-?\d+)\s*\}',tail)
+    a,b,d=('—','—','по коду')
+    if len(coords)==3 and 'renderTextOnButton' in s[s.rfind('\n',0,m.start()):m.start()]:
+        a,b,d=','.join(coords[0]),','.join(coords[1]),'×'.join(coords[2])
+    labels.append([' / '.join(ids),plain(k),ru(k),d,a,b,s.count('\n',0,m.start())+1,', '.join(sorted(set().union(*(refs[t] for t in ids))))])
+assert len(labels)-1==s.count('gettext_noop(')-s.count('gettext_noop( text )')
+write('Buttons.csv',labels)
+dialogs=[['Источник','Строка','Заголовок EN','Заголовок RU','Текст EN','Текст RU']]
+for file in ['game_newgame','game_loadgame','game_mainmenu']:
+    v=source(file)
+    for m in re.finditer(r'showStandardTextMessage\(\s*_\(\s*(".*?")\s*\),\s*_\(\s*(".*?")\s*\)',v,re.S):
+        if len(m[1])>120 or ');' in m[2]:continue
+        h,t=[ast.literal_eval(' '.join(re.findall(r'"(?:\\.|[^"\\])*"',x))) for x in m.groups()]
+        dialogs.append([file+'.cpp',v.count('\n',0,m.start())+1,plain(h),ru(h),plain(t),ru(t)])
+overrides={'Load Game':'Загрузить игру', 'High Scores':'Зал славы'}
+for n,row in enumerate(dialogs):
+    row.insert(4,'Заголовок в мастерской' if not n else overrides.get(row[2],row[3]) if row[0]=='game_mainmenu.cpp' else row[3])
+write('Tips.csv',dialogs)
+print(len(labels)-1, len(dialogs)-1, 'no translation',[(r[0],r[1]) for r in labels if r[2]=='—'])
+if __name__=='__main__':
+    for r in labels:
+        if '132' in r[3] or r[3].endswith('×47') or 'PLAYERS' in r[0] or 'HOT_SEAT' in r[0]:print(r[:6])
+    print([(r[1],r[3]) for r in dialogs])

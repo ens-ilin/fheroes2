@@ -1,0 +1,15 @@
+Экран;Кнопка RU;Заголовок подсказки;Ключ EN;Исходная графика EN;Поле RU;Состояния;Код кнопки
+Новая игра и загрузка;ОБЫЧНАЯ / ИГРА;Обычная игра;STANDARD / GAME;BTNNEWGM 0–1;120×47;2;BUTTON_STANDARD_GAME
+Новая игра и загрузка;КАМПАНИЯ;Кампания;CAMPAIGN / GAME;BTNNEWGM 2–3;119×47;2 + отключена;BUTTON_CAMPAIGN_GAME
+Новая игра и загрузка;СОВМЕСТНАЯ / ИГРА;Сетевая игра;MULTI- / PLAYER / GAME;BTNNEWGM 4–5;117×47;2;BUTTON_MULTIPLAYER_GAME
+Новая игра;БИТВА;Дуэль;BATTLE / ONLY;Сборка в движке;117×47;2;BTNBATTLEONLY
+Новая игра;НАСТРОЙКИ;Настройки игры;CONFIG;BTNDCCFG 4–5;117×47;2;BUTTON_LARGE_CONFIG
+Новая игра и загрузка;ОТМЕНА;Отмена;CANCEL;BTNNEWGM 6–7;117×47;2;BUTTON_LARGE_CANCEL
+Совместная игра;ЗА ОДНОЙ / МАШИНОЙ;За одним компьютером;HOT SEAT;BTNMP 0–1;120×47;2;BUTTON_HOT_SEAT
+Число игроков;2 ИГРОКА;2 игрока;2 PLAYERS;BTNHOTST 0–1;120×47;2;BUTTON_2_PLAYERS
+Число игроков;3 ИГРОКА;3 игрока;3 PLAYERS;BTNHOTST 2–3;120×47;2;BUTTON_3_PLAYERS
+Число игроков;4 ИГРОКА;4 игрока;4 PLAYERS;BTNHOTST 4–5;120×47;2;BUTTON_4_PLAYERS
+Число игроков;5 ИГРОКОВ;5 игроков;5 PLAYERS;BTNHOTST 6–7;120×47;2;BUTTON_5_PLAYERS
+Число игроков;6 ИГРОКОВ;6 игроков;6 PLAYERS;BTNHOTST 8–9;120×47;2;BUTTON_6_PLAYERS
+Выбор кампании;ВОЙНЫ ЗА / ПРЕСТОЛ;Старая кампания;ORIGINAL / CAMPAIGN;X_LOADCM 0–1 вне AGG;117×47;2;BUTTON_ORIGINAL_CAMPAIGN
+Выбор кампании;ЦЕНА / ВЕРНОСТИ;Новая кампания;EXPANSION / CAMPAIGN;X_LOADCM 2–3 вне AGG;117×47;2;BUTTON_EXPANSION_CAMPAIGN

@@ -1,0 +1,53 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Атлас локализации · Heroes II</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#141817;color:#ede8d8;font:15px/1.5 "Segoe UI",sans-serif}main{max-width:1550px;margin:auto;padding:28px 4vw}h1{font:clamp(28px,4vw,47px) Georgia,serif;margin:8px 0 15px}small,em{font:600 12px "Segoe UI";letter-spacing:.14em;color:#d9b677}p{color:#bdc9c4;max-width:85ch}nav,section{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:15px 0}button,input,a{font:inherit;border:1px solid #45524b;background:#202927;color:#edebdb;border-radius:6px;padding:8px 13px}a{text-decoration:none}button,a{cursor:pointer}button:hover,a:hover{border-color:#e4ba78}button[aria-pressed=true]{background:#e5c287;color:#1c211d;border-color:#e5c287}button:disabled{opacity:.4;cursor:default}input{width:min(440px,100%);margin-right:auto}article{max-height:58vh;overflow:auto;border:1px solid #45524b;border-radius:8px}table{width:100%;border-spacing:0;font:14px/1.48 "Segoe UI",sans-serif}th,td{padding:10px 12px;text-align:left;vertical-align:top;min-width:76px;max-width:370px;overflow-wrap:anywhere;border-bottom:1px solid #37423d}th{position:sticky;top:0;background:#293631;color:#e3cda4}td:first-child{color:#efc37a;font-weight:600}tr:nth-child(even){background:#19201e}tr:hover{background:#242f2a}aside{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}aside a{font-size:13px;color:#cddacf}#total{padding:0 10px;color:#d7c6a9}#photo{display:none;max-width:100%;image-rendering:pixelated;border:1px solid #5f513b}footer{color:#93a49d;font-size:13px;margin:16px 0}#screens:empty{display:none}
+</style><main><small>HEROES II　/　МАСТЕРСКАЯ　·　01</small>
+<h1>Атлас локализации</h1>
+<nav id="tabs"></nav><p id="desc"></p>
+<aside id="screens"></aside><img id="photo" alt="Кадр из диагностической сборки">
+<section><input type="search" placeholder="Поиск по текущей таблице" aria-label="Поиск" id="query"><span id="total" aria-live="polite"></span><button id="prev" aria-label="Назад">←</button><button id="next" aria-label="Дальше">→</button><a id="csv">CSV ↓</a></section>
+<details id="reader" hidden><summary>Посмотреть кадры из архива на этом компьютере</summary>
+<p>Выберите <b>Game/DATA/HEROES2.AGG</b> из мастерской. Браузер читает его локально. Откройте «Кадры» или нажмите имя ресурса. Видны исходные рисунки до обработки движком. Тени и эффекты пропущены, одноцветные маски показаны условно.</p>
+<input type="file" id="file" accept=".agg"><span id="status"></span></details>
+<article id="scroll"><table><thead id="head"></thead><tbody id="body"></tbody></table></article>
+<footer>fheroes2 1.1.1　·　HEROES2.AGG　·　ru.mo　·　Косая черта в надписях обозначает перенос. Нумерация кадров с нуля.</footer></main>
+<script>
+/*READER*/
+let readFrame=null;
+$fileListener();
+function $fileListener(){
+ document.getElementById('file').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{if(file.size!==43362148)throw Error('Размер отличается от версии мастерской');
+ readFrame=openAGG(new Uint8Array(await file.arrayBuffer()));$('status').textContent=' Архив открыт';render()}
+ catch(err){readFrame=null;$('status').textContent=err.message;render()}
+ }}
+const data=/*DATA*/,names=['Очередь','Меню','Кнопки','Подсказки','На рисунках','Ресурсы','Кадры'],notes=[
+'Сначала проверьте строки с приоритетом 1. Формулировки в этой таблице — предложения. Изменения в игру не внесены.',
+'Для крупных кнопок используется основа BTNCOM с двумя кадрами 132×62. Поле текста меньше. Выбор кампаний зависит от установленных данных.',
+'Вхождения строковых ключей в agg_image.cpp и их переводы из ru.mo. Один ключ может использоваться в нескольких оформлениях. В колонке «по коду» размеры нужно уточнить по месту вызова.',
+'Новая игра, загрузка и главное меню. В мастерской два заголовка заменяются при сборке. Строки указаны по исходной версии.',
+'Надписи, замеченные при осмотре графики до обработки движком. Одна строка может описывать несколько слов или пару кадров. Нажмите имя файла для перехода к кадрам. Указатель пока неполный.',
+'Все ICN из установленного архива. Нажмите имя, чтобы открыть его кадры. Пометка «кнопки» основана на имени BTN. Наличие текста нужно проверять отдельно.',
+'Размеры и смещения из заголовков ICN. У одного ресурса могут быть кадры нескольких кнопок, анимаций или объектов.'];
+const $=id=>document.getElementById(id),keys=Object.keys(data),q=$('query'),size=60;
+let current=0,start=0;
+function node(type,str){const el=document.createElement(type);el.textContent=str;return el}
+function choose(i,filter=''){
+current=i;start=0;q.value=filter;$('desc').textContent=notes[i];$('csv').href=keys[i]+'.csv';
+Array.from($('tabs').children).forEach((el,k)=>el.setAttribute('aria-pressed',String(i===k)));render()}
+function render(){
+const list=data[keys[current]],parts=q.value.toLowerCase().trim().split(/\s+/),rows=list.slice(1).filter(r=>parts.every(part=>r.join(' ').toLowerCase().includes(part)));
+$('prev').disabled=start===0;$('next').disabled=start+size>=rows.length;$('total').textContent=rows.length?(start+1)+'–'+Math.min(start+size,rows.length)+' из '+rows.length:'Совпадений нет';
+$('reader').hidden=current<4;
+const visual=readFrame&&current===6;
+const tr=node('tr','');if(visual)tr.append(node('th','Просмотр'));for(const h of list[0])tr.append(node('th',h));$('head').replaceChildren(tr);$('body').replaceChildren();
+for(const row of rows.slice(start,start+size)){const t=node('tr','');
+if(visual){const d=node('td','');try{const {w,h,rgba}=readFrame(row[0],Number(row[1])),c=document.createElement('canvas');c.width=w;c.height=h;c.style.imageRendering='pixelated';c.style.maxWidth='260px';c.style.cursor='zoom-in';c.onclick=()=>{c.style.maxWidth=c.style.maxWidth==='260px'?'none':'260px';c.style.width=c.style.maxWidth==='none'?Math.min(2*w,760)+'px':'auto'};c.getContext('2d').putImageData(new ImageData(rgba,w,h),0,0);d.append(c)}catch(err){d.textContent=err.message}t.append(d)}
+row.forEach((v,j)=>{const cell=node('td',v);if((current===4||current===5)&&j===0){const link=node('button',v);link.onclick=()=>choose(6,v);cell.replaceChildren(link)}t.append(cell)});$('body').append(t)}$('scroll').scrollTop=0;
+}
+keys.forEach((k,i)=>{const btn=node('button',names[i]+' · '+(data[k].length-1));btn.onclick=()=>choose(i);$('tabs').append(btn)});
+for(const [path,label] of Object.entries(/*SCREENS*/)){const btn=node('button',label);btn.onclick=()=>{const img=$('photo'),show=img.getAttribute('src')!==path||img.style.display==='none';img.src=path;img.alt=label;img.style.display=show?'block':'none'};$('screens').append(btn)}
+q.oninput=()=>{start=0;render()};$('prev').onclick=()=>{start-=size;render()};$('next').onclick=()=>{start+=size;render()};choose(0);
+</script></html>

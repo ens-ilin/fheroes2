@@ -1,0 +1,19 @@
+from pathlib import Path
+import csv,json
+out=Path(__file__).resolve().parent
+data={}
+for name in 'Review Menu Buttons Tips Baked ICN Frames'.split():
+    with (out/(name+'.csv')).open(encoding='utf-8-sig',newline='') as f:
+        rows=list(csv.reader(f,delimiter=';'))
+    assert all(len(r)==len(rows[0]) for r in rows),name
+    data[name]=rows
+assert sum(int(r[1]) for r in data['ICN'][1:])==len(data['Frames'])-1
+assert all(r[1] for r in data['Buttons'][1:])
+page=(out/'template.html').read_text('utf8').replace('/*DATA*/',json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c'))
+screens={'../MenuRU/ru-640x480/0.png':'Главное меню','new.png':'Новая игра','load.png':'Загрузка','multi.png':'Совместная игра','players.png':'Число игроков'}
+screens.update({k.replace('.png','-press.png'):v+' · нажатие' for k,v in list(screens.items())[1:]})
+page=page.replace('/*READER*/',(out/'reader.js').read_text('utf8')).replace('/*SCREENS*/',json.dumps({k:v for k,v in screens.items() if (out/k).is_file()},ensure_ascii=False))
+temp=out/'atlas.tmp'
+temp.write_text(page,'utf8')
+temp.replace(out/'Атлас.html')
+print({k:len(v)-1 for k,v in data.items()})
