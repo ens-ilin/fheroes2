@@ -356,7 +356,18 @@ void ScenarioListBox::_renderMapIcon( const uint16_t size, fheroes2::Display & d
         fheroes2::Blit( icon, display, coordX, coordY );
     }
     else {
-        fheroes2::Blit( fheroes2::AGG::GetICN( ICN::REQUESTS, mapIconIndex ), display, coordX, coordY );
+        const fheroes2::Sprite & icon = fheroes2::AGG::GetICN( ICN::REQUESTS, mapIconIndex );
+        fheroes2::Blit( icon, display, coordX, coordY );
+
+        if ( fheroes2::getCurrentLanguage() == fheroes2::SupportedLanguage::Russian && icon.width() == 17 && icon.height() == 17 ) {
+            // Reuse the filter captions on the original gold tiles instead of mixing Cyrillic and Latin abbreviations.
+            const char * const labels[] = { _( "S" ), _( "M" ), _( "L" ), _( "X-L" ) };
+            const fheroes2::Text label( labels[mapIconIndex - 26], fheroes2::FontType::smallWhite() );
+            if ( label.width() <= 15 ) {
+                fheroes2::Fill( display, coordX + 1, coordY + 1, 15, 15, icon.image()[icon.width() + 1] );
+                label.draw( coordX + ( 17 - label.width() ) / 2, coordY + ( 17 - label.height() ) / 2, display );
+            }
+        }
     }
 }
 
