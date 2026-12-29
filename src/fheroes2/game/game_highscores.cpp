@@ -183,6 +183,40 @@ namespace
         }
     }
 
+    bool useRussianHeaders()
+    {
+        return fheroes2::getCurrentLanguage() == fheroes2::SupportedLanguage::Russian;
+    }
+
+    void drawRussianHeaders( const fheroes2::Point & position, const fheroes2::Sprite & background, const bool isCampaign )
+    {
+        fheroes2::Display & display = fheroes2::Display::instance();
+
+        // HSBKG already contains a blank brass bar. Restore the marble above it from the strip below the engraved title.
+        for ( int32_t y = 0; y < 18; ++y ) {
+            const int32_t sourceY = 23 + ( ( y / 6 ) % 2 == 0 ? y % 6 : 5 - y % 6 );
+            fheroes2::Copy( background, 94, sourceY, display, position.x + 94, position.y + 2 + y, 452, 1 );
+        }
+
+        // Use the active alphabet and a dark outline so the gold letters remain legible on the bright part of the bar.
+        const auto label = [&]( const char * value, const int32_t centerX, const int32_t centerY ) {
+            const fheroes2::Text text( value, fheroes2::FontType::normalYellow() );
+            fheroes2::Image glyphs( text.width() + 2, text.height() + 2 );
+            constexpr uint8_t black = 36;
+            glyphs.fill( black );
+            text.draw( 1, 1, glyphs );
+            fheroes2::ReplaceColorIdByTransformId( glyphs, black, 1 );
+            fheroes2::Blit( fheroes2::CreateContour( glyphs, black ), glyphs );
+            fheroes2::Blit( glyphs, display, position.x + centerX - glyphs.width() / 2, position.y + centerY - glyphs.height() / 2 );
+        };
+
+        label( _( "High Scores" ), 320, 12 );
+        label( _( "highscores|Player" ), 125, 42 );
+        label( isCampaign ? _( "Campaign" ) : _( "highscores|Map" ), 284, 42 );
+        label( _( "highscores|Days" ), 416, 42 );
+        label( _( "Rating" ), 498, 42 );
+    }
+
     void redrawHighScoreScreen( const fheroes2::Point & position, const int32_t selectedScoreIndex, const std::vector<fheroes2::HighscoreData> & highScores,
                                 const uint32_t titleImageIndex, const std::function<Monster( size_t )> & getMonster )
     {
@@ -191,7 +225,13 @@ namespace
         // Draw background.
         const fheroes2::Sprite & background = fheroes2::AGG::GetICN( ICN::HSBKG, 0 );
         fheroes2::Copy( background, 0, 0, display, position.x, position.y, background.width(), background.height() );
-        fheroes2::Blit( fheroes2::AGG::GetICN( ICN::HISCORE, titleImageIndex ), display, position.x + 50, position.y + 31 );
+        const bool russian = useRussianHeaders();
+        if ( russian ) {
+            drawRussianHeaders( position, background, titleImageIndex == 7 );
+        }
+        else {
+            fheroes2::Blit( fheroes2::AGG::GetICN( ICN::HISCORE, titleImageIndex ), display, position.x + 50, position.y + 31 );
+        }
 
         fheroes2::Text text( "", fheroes2::FontType::normalWhite() );
 
@@ -204,7 +244,12 @@ namespace
             const fheroes2::LanguageSwitcher languageSwitcher( fheroes2::getLanguageFromAbbreviation( data.languageAbbreviation ) );
 
             text.set( data.playerName, font );
-            text.draw( position.x + playerNameOffset, offsetY + initialHighScoreEntryOffsetY, display );
+            // Keep the entire name in its original alphabet, including the default "Unknown Hero".
+            if ( russian && text.width() > scenarioNameOffset - playerNameOffset - 4 ) {
+                text.set( data.playerName, { fheroes2::FontSize::SMALL, font.color } );
+            }
+            const int32_t adjustY = ( fheroes2::getFontHeight( font.size ) - text.height() ) / 2;
+            text.draw( position.x + playerNameOffset, offsetY + initialHighScoreEntryOffsetY + adjustY, display );
 
             text.set( data.scenarioName, font );
             text.draw( position.x + scenarioNameOffset, offsetY + initialHighScoreEntryOffsetY, display );
@@ -352,7 +397,9 @@ fheroes2::GameMode Game::DisplayHighScores( const bool isCampaign )
     // Render first animation frame.
     redrawHighScoreAnimation( top, monsterAnimationFrameId, isCampaign );
 
-    fheroes2::Button buttonOtherHighScore( top.x + 8, top.y + 315, isCampaign ? ICN::BUTTON_HSCORES_VERTICAL_CAMPAIGN : ICN::BUTTON_HSCORES_VERTICAL_STANDARD, 0, 1 );
+    // The Russian switch names its destination, matching its right-click hint.
+    const bool showCampaignLabel = useRussianHeaders() ? !isCampaign : isCampaign;
+    fheroes2::Button buttonOtherHighScore( top.x + 8, top.y + 315, showCampaignLabel ? ICN::BUTTON_HSCORES_VERTICAL_CAMPAIGN : ICN::BUTTON_HSCORES_VERTICAL_STANDARD, 0, 1 );
     fheroes2::Button buttonExit( top.x + back.width() - 36, top.y + 315, ICN::BUTTON_HSCORES_VERTICAL_EXIT, 0, 1 );
 
     buttonOtherHighScore.draw();
@@ -392,8 +439,8 @@ fheroes2::GameMode Game::DisplayHighScores( const bool isCampaign )
         }
 
         if ( le.isMouseRightButtonPressedInArea( buttonExit.area() ) ) {
-            fheroes2::showMessage( fheroes2::Text( _( "Exit" ), fheroes2::FontType::normalYellow() ),
-                                   fheroes2::Text( _( "Exit this menu." ), fheroes2::FontType::normalWhite() ), Dialog::ZERO );
+            fheroes2::showMessage( fheroes2::Text( useRussianHeaders() ? _( "highscores|Exit" ) : _( "Exit" ), fheroes2::FontType::normalYellow() ),
+                                   fheroes2::Text( useRussianHeaders() ? _( "highscores|Return to the main menu." ) : _( "Exit this menu." ), fheroes2::FontType::normalWhite() ), Dialog::ZERO );
         }
         else if ( le.isMouseRightButtonPressedInArea( buttonOtherHighScore.area() ) ) {
             if ( isCampaign ) {

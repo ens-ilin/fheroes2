@@ -25,6 +25,15 @@ for k,v in model['text'].items():
     new=v.encode('cp1251')
     assert new and b'\0' not in new and b'\0' not in pairs[key] and marks(new)==marks(pairs[key]),k
     pairs[key]=new
+extra=model.get('newText',{})
+for k,v in extra.items():
+    key=k.encode('ascii')
+    new=v.encode('cp1251')
+    assert key and key not in pairs and new and b'\0' not in key+new and marks(key)==marks(new),k
+    pairs[key]=new
+if extra:
+    pairs=dict(sorted(pairs.items()))
+n=len(pairs)
 head=struct.pack('<7I',0x950412de,0,n,28,28+8*n,0,0)
 tables=bytearray()
 data=bytearray()
@@ -35,7 +44,8 @@ for seq in (pairs.keys(),pairs.values()):
 raw=head+tables+data
 local=gettext.GNUTranslations(io.BytesIO(raw))
 assert all(local.gettext(k)==v for k,v in model['text'].items())
-assert len(local._catalog)==len(gettext.GNUTranslations(io.BytesIO(b))._catalog)
+assert all(local.gettext(k)==v for k,v in extra.items())
+assert len(local._catalog)==len(gettext.GNUTranslations(io.BytesIO(b))._catalog)+len(extra)
 def c(s):
     return '"'+''.join('\\%03o'%v for v in s.encode('cp1251'))+'"'
 def integer(x,low,high):

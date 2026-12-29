@@ -412,7 +412,7 @@ fheroes2::GameMode Game::MainMenu( const bool isFirstGameRun )
         else if ( le.isMouseRightButtonPressedInArea( buttonCredits.area() ) )
             fheroes2::showStandardTextMessage( _( "Credits" ), _( "View the credits screen." ), Dialog::ZERO );
         else if ( le.isMouseRightButtonPressedInArea( buttonHighScores.area() ) )
-            fheroes2::showStandardTextMessage( (WatchSign::russian() ? "\307\340\353\040\361\353\340\342\373" : _( "High Scores" )), _( "View the high scores screen." ), Dialog::ZERO );
+            fheroes2::showStandardTextMessage( _( "High Scores" ), _( "View the high scores screen." ), Dialog::ZERO );
         else if ( le.isMouseRightButtonPressedInArea( buttonNewGame.area() ) )
             fheroes2::showStandardTextMessage( _( "New Game" ), _( "Start a single or multi-player game." ), Dialog::ZERO );
         else if ( isPOLPresent && le.isMouseRightButtonPressedInArea( buttonEditor.area() ) ) {
