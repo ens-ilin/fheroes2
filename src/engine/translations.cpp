@@ -31,6 +31,7 @@
 #include <cstring>
 #include <functional>
 #include <map>
+#include <unordered_map>
 #include <ostream>
 #include <string>
 #include <string_view>
@@ -206,13 +207,13 @@ namespace
         // TODO: plural forms are not in use: Plural-Forms.
         LocaleType locale{ LocaleType::LOCALE_EN };
         StreamBuf buf;
-        std::map<uint32_t, Chunk> hash_offsets;
+        std::unordered_map<uint32_t, Chunk> hash_offsets;
         std::string domain;
         std::string encoding;
 
         const char * ngettext( const char * str, size_t plural )
         {
-            std::map<uint32_t, Chunk>::const_iterator it = hash_offsets.find( crc32b( str ) );
+            const auto it = hash_offsets.find( crc32b( str ) );
             if ( it == hash_offsets.end() )
                 return stripContext( str );
 
@@ -268,6 +269,7 @@ namespace
 
             sf.seek( 0 );
             buf = sf.toStreamBuf( fileSize );
+            if(stringCount <= fileSize / 16) hash_offsets.reserve(stringCount);
             sf.close();
 
             // Parse encoding.
