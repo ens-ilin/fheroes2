@@ -96,3 +96,36 @@ android/app/src/main/assets/files/
 
 # Mac magic folders
 .DS_Store
+
+# Local workshop runtime and generated files
+/Game/
+/Profile/
+/Workshop/TestProfile/
+/workshop/TestProfile/
+/workshop/MenuRU/TestProfile/
+/workshop/MenuRU/outlines.json
+/workshop/MenuRU/*.ink
+/workshop/MenuRU/*.pen
+/workshop/MenuRU/*.png
+/workshop/MenuRU/ru-*/
+/workshop/MenuRU/en-*/
+/workshop/Godot/.godot/
+/workshop/Godot/report.*
+/workshop/Godot/preview.png
+/workshop/AtlasRU/*.png
+/workshop/AtlasRU/Атлас.html
+/workshop/AtlasRU/ICN.csv
+/workshop/AtlasRU/Buttons.csv
+/workshop/AtlasRU/Frames.csv
+/workshop/AtlasRU/Tips.csv
+/workshop/AtlasRU/Baked.csv
+/workshop/*.zip
+/workshop/*.mo
+/workshop/*.fh2m
+/workshop/*.txt
+/workshop/scenario.inc
+__pycache__/
+*.sav
+*.AGG
+*.H2D
+*.log
