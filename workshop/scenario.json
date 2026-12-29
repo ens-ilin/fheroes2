@@ -16,6 +16,13 @@
     "highscores|Return to the main menu.": "Вернуться в главное меню."
   },
   "text": {
+    "File Options": "Файловое меню",
+    "hotkey|file options": "файловое меню",
+    "Bring up the file options menu, allowing you to load, save, start a new game or quit.": "Начать новую игру, загрузить или сохранить партию либо выйти из игры.",
+    "Quit out of Heroes of Might and Magic II.": "Выйти из игры.",
+    "Exit this menu without doing anything.": "Закрыть окно без изменений.",
+    "Load Game": "Загрузить игру",
+    "Save the current game.": "Сохранить текущую партию.",
     "Are you sure you want to quit?": "Выйти из игры?",
     "Visit us at ": "Страница проекта ",
     "Heroes of Might and Magic II: The Succession Wars team": "Герои Меча и Магии II. Война за престол",
