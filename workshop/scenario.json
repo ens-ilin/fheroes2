@@ -16,6 +16,13 @@
     "highscores|Return to the main menu.": "Вернуться в главное меню."
   },
   "text": {
+    "Opponents:": "Игроки:",
+    "Rating %{rating}%": "Рейтинг: %{rating}%",
+    "Click here to select which scenario to play.": "Открыть список карт и выбрать сценарий.",
+    "This lets you change the starting difficulty at which you will play. Higher difficulty levels start you off with fewer resources, and at the higher settings, give extra resources to the computer.": "Чем выше сложность, тем меньше у вас ресурсов в начале игры. На трёх самых высоких уровнях компьютер получает дополнительные ресурсы.",
+    "Difficulty Rating": "Рейтинг сложности",
+    "The difficulty rating reflects a combination of various settings for your game. This number will be applied to your final score.": "Рейтинг зависит от сложности карты и выбранного уровня игры. Чем выше рейтинг, тем больше очков вы получите за победу.",
+    "Click to return to the main menu.": "Вернуться в главное меню.",
     "SAVE\nGAME": "ЗАПИСЬ\nИГРЫ",
     "LOAD\nGAME": "ОТКРЫТЬ\nИГРУ",
     "File Options": "Файловое меню",
