@@ -8,6 +8,7 @@
   "groves": [[4,15],[8,14],[12,13],[15,9],[16,5],[19,30],[20,26],[23,22],[27,21],[31,20],[9,27],[26,8],[12,24],[23,11],[4,24],[31,11],[17,17],[19,19],[7,31],[28,4]],
   "supplies": [[8,8,6],[27,27,6],[5,10,0],[30,25,0],[10,6,2],[25,29,2],[13,16,6],[22,19,6],[18,14,4],[17,21,4],[10,20,5],[25,15,5],[7,22,6],[28,13,6],[21,7,0],[14,28,0],[14,11,2],[21,24,2],[15,19,6],[20,16,6]],
   "newText": {
+    "fheroes2 engine": "Движок fheroes2",
     "highscores|Player": "Игрок",
     "highscores|Map": "Карта",
     "highscores|Days": "Дни",
@@ -15,6 +16,11 @@
     "highscores|Return to the main menu.": "Вернуться в главное меню."
   },
   "text": {
+    "Are you sure you want to quit?": "Выйти из игры?",
+    "Visit us at ": "Страница проекта ",
+    "Heroes of Might and Magic II: The Succession Wars team": "Герои Меча и Магии II. Война за престол",
+    "Heroes of Might and Magic II: The Price of Loyalty team": "Герои Меча и Магии II. Цена верности",
+    "Original project before 0.7": "Автор проекта до версии 0.7",
     "High Scores": "Зал славы",
     "hotkey|high scores": "зал славы",
     "View the high scores screen.": "Посмотреть лучшие результаты в обычных играх и кампаниях.",
