@@ -17,8 +17,9 @@ screens.update({'../TextRU/after/'+k+'.png':v for k,v in {
     'standard':'Зал славы · карты','campaign':'Зал славы · кампании','quit':'Выход'}.items()})
 screens.update({'../TextRU/files-02/files.png':'Файловое меню · светлое',
                 '../TextRU/files-02/dark/files.png':'Файловое меню · тёмное'})
+screens['../TextRU/scenario-02/regular/list.png']='Список карт'
 screens.update({'../TextRU/scenario-02/final/'+k+'.png':v for k,v in {
-    'list':'Список карт','size':'Размеры карт','time':'Срок победы','detail-gold':'Запас золота'}.items()})
+    'list':'Тестовая карта','size':'Размеры карт','time':'Срок победы','detail-gold':'Запас золота'}.items()})
 page=page.replace('/*READER*/',(out/'reader.js').read_text('utf8')).replace('/*SCREENS*/',json.dumps({k:v for k,v in screens.items() if (out/k).is_file()},ensure_ascii=False))
 temp=out/'atlas.tmp'
 temp.write_text(page,'utf8')
