@@ -45,6 +45,7 @@
 #include "translations.h"
 #include "ui_button.h"
 #include "ui_dialog.h"
+#include "ui_language.h"
 #include "ui_scrollbar.h"
 #include "ui_text.h"
 
@@ -141,7 +142,13 @@ namespace
             msg = _( "Lose a specific hero." );
             break;
         case Maps::FileInfo::LOSS_OUT_OF_TIME:
-            msg = _( "Run out of time. Fail to win by a certain point." );
+            if ( fheroes2::getCurrentLanguage() == fheroes2::SupportedLanguage::Russian && info.LossCountDays() > 0 ) {
+                msg = _( "scenario|Fail to win by the end of day %{day}." );
+                StringReplace( msg, "%{day}", info.LossCountDays() );
+            }
+            else {
+                msg = _( "Run out of time. Fail to win by a certain point." );
+            }
             break;
         default:
             // This is an unknown condition. Add the logic for it above!
@@ -173,7 +180,13 @@ namespace
             msg = _( "Your side must defeat the opposing side." );
             break;
         case Maps::FileInfo::VICTORY_COLLECT_ENOUGH_GOLD:
-            msg = _( "Accumulate a large amount of gold." );
+            if ( fheroes2::getCurrentLanguage() == fheroes2::SupportedLanguage::Russian && info.getWinningGoldAccumulationValue() > 0 ) {
+                msg = _( "Accumulate %{count} gold." );
+                StringReplace( msg, "%{count}", info.getWinningGoldAccumulationValue() );
+            }
+            else {
+                msg = _( "Accumulate a large amount of gold." );
+            }
             break;
         default:
             // This is an unknown condition. Add the logic for it above!
