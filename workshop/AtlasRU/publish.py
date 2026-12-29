@@ -24,6 +24,10 @@ screens.update({'../TextRU/settings-01/'+k+'.png':v for k,v in {
     'settings':'Настройки игры','language':'Язык игры','keys':'Горячие клавиши'}.items()})
 screens.update({'../TextRU/settings-02/'+k+'.png':v for k,v in {
     'keys3':'Клавиши кампаний','graphics':'Графика','resolution':'Разрешение','audio':'Звук'}.items()})
+screens.update({'../TextRU/system-02/'+k+'.png':v for k,v in {
+    'system':'Настройки системы · светлое','dark-system':'Настройки системы · тёмное',
+    'interface':'Интерфейс · светлое','dark-interface':'Интерфейс · тёмное',
+    'hidden':'Панели поверх карты','dark-battle-tip':'Режим боя'}.items()})
 page=page.replace('/*READER*/',(out/'reader.js').read_text('utf8')).replace('/*SCREENS*/',json.dumps({k:v for k,v in screens.items() if (out/k).is_file()},ensure_ascii=False))
 temp=out/'atlas.tmp'
 temp.write_text(page,'utf8')
