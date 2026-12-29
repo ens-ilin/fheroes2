@@ -17,6 +17,14 @@
     "highscores|Return to the main menu.": "Вернуться в главное меню."
   },
   "text": {
+    "Select the next Hero.": "Выбрать следующего героя, у которого остались очки движения.",
+    "Start the Hero's movement along the current path or re-visit the object occupied by the Hero. Press and hold this button to reset the Hero's path.": "Идти по намеченному пути или снова посетить объект, на котором стоит герой. Чтобы отменить маршрут, удерживайте кнопку.",
+    "View a summary of your Kingdom.": "Посмотреть героев, города, замки и доходы королевства.",
+    "Cast an adventure spell.": "Открыть книгу заклинаний и выбрать заклинание для карты приключений.",
+    "End Turn": "Завершить ход",
+    "End your turn and let the computer take its turn.": "Передать ход следующему игроку.",
+    "Bring up the adventure options menu.": "Открыть обзор мира, карту-головоломку или сведения о сценарии. Здесь же можно начать раскопки.",
+    "hotkey|end turn": "завершить ход",
     "Evil": "Тёмное",
     "Good": "Светлое",
     "Interface Type": "Оформление",
