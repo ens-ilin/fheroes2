@@ -61,6 +61,8 @@
 #include "ui_language.h"
 #include "ui_text.h"
 #include "ui_tool.h"
+#include "menu_layers.h"
+#include "sign_probe.h"
 
 namespace
 {
@@ -293,6 +295,10 @@ fheroes2::GameMode Game::MainMenu( const bool isFirstGameRun )
     buttonHighScores.draw();
     buttonCredits.draw();
     buttonQuit.draw();
+    if (SDL_getenv("FH2_SIGN_CHECK")) {
+        WatchSign::capture(display,{&buttonNewGame,&buttonLoadGame,&buttonHighScores,&buttonCredits,&buttonQuit});
+        return fheroes2::GameMode::QUIT_GAME;
+    }
 
     fheroes2::validateFadeInAndRender();
 
@@ -402,11 +408,11 @@ fheroes2::GameMode Game::MainMenu( const bool isFirstGameRun )
         if ( le.isMouseRightButtonPressedInArea( buttonQuit.area() ) )
             fheroes2::showStandardTextMessage( _( "Quit" ), _( "Quit Heroes of Might and Magic II and return to the operating system." ), Dialog::ZERO );
         else if ( le.isMouseRightButtonPressedInArea( buttonLoadGame.area() ) )
-            fheroes2::showStandardTextMessage( _( "Load Game" ), _( "Load a previously saved game." ), Dialog::ZERO );
+            fheroes2::showStandardTextMessage( (WatchSign::russian() ? "\307\340\343\360\363\347\350\362\374\040\350\343\360\363" : _( "Load Game" )), _( "Load a previously saved game." ), Dialog::ZERO );
         else if ( le.isMouseRightButtonPressedInArea( buttonCredits.area() ) )
             fheroes2::showStandardTextMessage( _( "Credits" ), _( "View the credits screen." ), Dialog::ZERO );
         else if ( le.isMouseRightButtonPressedInArea( buttonHighScores.area() ) )
-            fheroes2::showStandardTextMessage( _( "High Scores" ), _( "View the high scores screen." ), Dialog::ZERO );
+            fheroes2::showStandardTextMessage( (WatchSign::russian() ? "\307\340\353\040\361\353\340\342\373" : _( "High Scores" )), _( "View the high scores screen." ), Dialog::ZERO );
         else if ( le.isMouseRightButtonPressedInArea( buttonNewGame.area() ) )
             fheroes2::showStandardTextMessage( _( "New Game" ), _( "Start a single or multi-player game." ), Dialog::ZERO );
         else if ( isPOLPresent && le.isMouseRightButtonPressedInArea( buttonEditor.area() ) ) {

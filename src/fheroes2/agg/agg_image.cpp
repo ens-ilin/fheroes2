@@ -58,6 +58,8 @@
 #include "ui_language.h"
 #include "ui_text.h"
 #include "ui_tool.h"
+#include "sign_ru.h"
+#include "menu_layers.h"
 
 namespace
 {
@@ -3334,6 +3336,7 @@ namespace fheroes2
                     if ( original.width() == 640 && original.height() == 480 ) {
                         // Fix incorrect pixel at position 260x305.
                         original.image()[195460] = 31;
+                        WatchSign::title(original);
                     }
 
                     // Since we cannot access game settings from here we are checking an existence
@@ -3348,6 +3351,8 @@ namespace fheroes2
                 return true;
             case ICN::BTNSHNGL:
                 LoadOriginalICN( id );
+                WatchSign::localize(_icnVsSprite[id]);
+                WatchSign::boards(_icnVsSprite[id]);
                 if ( _icnVsSprite[id].size() == 20 ) {
                     _icnVsSprite[id].resize( 23 );
 
@@ -5100,6 +5105,8 @@ namespace fheroes2
                 resizedIcn.setPosition( static_cast<int32_t>( std::lround( originalIcn.x() * scaleFactor ) ) + offsetX,
                                         static_cast<int32_t>( std::lround( originalIcn.y() * scaleFactor ) ) + offsetY );
                 Resize( originalIcn, resizedIcn );
+                if (icnId==ICN::BTNSHNGL && index>=1 && index<=3 && WatchSign::enabled && _icnVsSprite[icnId].size()>9)
+                    WatchSign::preserveForeground(resizedIcn,GetScaledICN(icnId,9));
             }
             else {
                 // No need to resize but we have to update the offset.
@@ -5289,6 +5296,11 @@ namespace fheroes2
             }
             generateButtonAlphabet( language, _icnVsSprite );
 
+            // Invalidate both copies of the sign on a language switch.
+            _icnVsSprite[ICN::BTNSHNGL].clear();
+            _icnVsScaledSprite.erase(ICN::BTNSHNGL);
+            _icnVsSprite[ICN::HEROES].clear();
+            _icnVsScaledSprite.erase(ICN::HEROES);
             // Clear language dependent resources.
             for ( const int id : languageDependentIcnId ) {
                 _icnVsSprite[id].clear();
