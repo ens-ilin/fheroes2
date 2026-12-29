@@ -1,6 +1,6 @@
 """Start only the Workshop executable with a separate throwaway profile."""
 from pathlib import Path
-import shutil, os, subprocess, ctypes, sys
+import os, subprocess, ctypes, sys
 w=Path(__file__).resolve().parent
 game=w.parent/'Game'
 profile=w/'TestProfile/fheroes2'
@@ -15,6 +15,8 @@ for line in cfg:
 (profile/'fheroes2.cfg').write_bytes(b'\r\n'.join(lines)+b'\r\n')
 env=dict(os.environ,APPDATA=r'..\Workshop\TestProfile',FHEROES2_DATA='.',FH2_WORKSHOP_TEST='1',SDL_AUDIODRIVER='dummy')
 env.pop('HOME',None)
+if env.get('FH2_CHECK_LIST') == '0':
+    env.pop('FH2_CHECK_LIST')
 info=subprocess.STARTUPINFO()
 info.dwFlags |= subprocess.STARTF_USESHOWWINDOW
 info.wShowWindow = 0
@@ -28,8 +30,4 @@ print('exit',p.returncode,log)
 if p.returncode or 'PASS' not in log.splitlines():
     if (profile/'fheroes2.log').exists(): print((profile/'fheroes2.log').read_bytes()[-950:].decode('cp1251','replace'))
     sys.exit(1)
-target=game/'MAPS/Watch.fh2m'
-if target.is_file() and target.read_bytes()!=(w/'Watch.fh2m').read_bytes():
-    shutil.copyfile(target,w/'Watch.previous.fh2m')
-shutil.copyfile(w/'Watch.fh2m',target)
-print('OK',target.stat().st_size)
+print('OK', (w/'Watch.fh2m').stat().st_size)

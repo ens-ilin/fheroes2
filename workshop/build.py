@@ -38,7 +38,8 @@ def compile_and_test(local, dest, revision, temp):
     tools = temp/'Workshop'
     shutil.copytree(source/'workshop', tools)
     for folder in ('DATA','MAPS','files'):
-        shutil.copytree(local/'Game'/folder, game/folder)
+        skip = shutil.ignore_patterns('Watch.fh2m') if folder == 'MAPS' else None
+        shutil.copytree(local/'Game'/folder, game/folder, ignore=skip)
     for dll in (local/'Game').glob('*.dll'):
         shutil.copyfile(dll, game/dll.name)
     profile = Path('Profile/fheroes2/fheroes2.cfg')
@@ -64,12 +65,15 @@ def compile_and_test(local, dest, revision, temp):
         '/m:3','/nologo','/v:minimal',cwd=source,_CL_='/MP4')
     exe=game/'fheroes2.exe'
     shutil.copyfile(source/'build/x64/Release-SDL2/fheroes2.exe',exe)
+    # Generate the test scenario from this revision, then load it only in the temporary game.
+    py('check.py',FH2_CHECK_LIST='0')
+    shutil.copyfile(tools/'Watch.fh2m',game/'MAPS/Watch.fh2m')
     py('check.py',FH2_CHECK_LIST='1')
     py('MenuRU/preview.py','640x480','1280x720','1920x1080','en-640x480')
     py('MenuRU/verify.py')
     if dest:
         dest.mkdir(parents=True,exist_ok=False)
-        for f in [exe,game/'MAPS/Watch.fh2m',*(game/'files/lang'/k for k in layers+['ru.mo'])]:
+        for f in [exe,*(game/'files/lang'/k for k in layers+['ru.mo'])]:
             target=dest/f.relative_to(game)
             target.parent.mkdir(exist_ok=True,parents=True)
             shutil.copyfile(f,target)
