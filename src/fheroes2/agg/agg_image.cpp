@@ -3702,7 +3702,9 @@ namespace fheroes2
 
                 const Sprite & successionWarsIcon = GetICN( ICN::ARTFX, 6 );
                 const Sprite & priceOfLoyaltyIcon = GetICN( ICN::ARTFX, 90 );
-                const Sprite & resurrectionIcon = GetICN( ICN::ARTFX, 101 );
+                // The original Succession Wars archive ends at frame 81. Use its Ankh for Resurrection maps if the expansion icon is missing.
+                const Sprite & expansionIcon = GetICN( ICN::ARTFX, 101 );
+                const Sprite & resurrectionIcon = expansionIcon.empty() ? GetICN( ICN::ARTFX, 52 ) : expansionIcon;
 
                 if ( !successionWarsIcon.empty() ) {
                     Resize( successionWarsIcon, 0, 0, successionWarsIcon.width(), successionWarsIcon.height(), _icnVsSprite[id][0], 1, 1, 15, 15 );
