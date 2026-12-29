@@ -12,6 +12,9 @@ assert all(r[1] for r in data['Buttons'][1:])
 page=(out/'template.html').read_text('utf8').replace('/*DATA*/',json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c'))
 screens={'../MenuRU/ru-640x480/0.png':'Главное меню','new.png':'Новая игра','load.png':'Загрузка','multi.png':'Совместная игра','players.png':'Число игроков'}
 screens.update({k.replace('.png','-press.png'):v+' · нажатие' for k,v in list(screens.items())[1:]})
+screens.update({'../TextRU/after/'+k+'.png':v for k,v in {
+    'multi':'Совместная игра · подсказка','loadMulti':'Загрузка · подсказка','battle':'Битва',
+    'standard':'Зал славы · карты','campaign':'Зал славы · кампании','quit':'Выход'}.items()})
 page=page.replace('/*READER*/',(out/'reader.js').read_text('utf8')).replace('/*SCREENS*/',json.dumps({k:v for k,v in screens.items() if (out/k).is_file()},ensure_ascii=False))
 temp=out/'atlas.tmp'
 temp.write_text(page,'utf8')

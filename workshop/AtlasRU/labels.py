@@ -34,7 +34,7 @@ for file in ['game_newgame','game_loadgame','game_mainmenu']:
         if len(m[1])>120 or ');' in m[2]:continue
         h,t=[ast.literal_eval(' '.join(re.findall(r'"(?:\\.|[^"\\])*"',x))) for x in m.groups()]
         dialogs.append([file+'.cpp',v.count('\n',0,m.start())+1,plain(h),ru(h),plain(t),ru(t)])
-overrides={'Load Game':'Загрузить игру', 'High Scores':'Зал славы'}
+overrides={'Load Game':'Загрузить игру'}
 for n,row in enumerate(dialogs):
     row.insert(4,'Заголовок в мастерской' if not n else overrides.get(row[2],row[3]) if row[0]=='game_mainmenu.cpp' else row[3])
 write('Tips.csv',dialogs)
