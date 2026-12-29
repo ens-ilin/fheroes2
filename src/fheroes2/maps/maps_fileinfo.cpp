@@ -699,6 +699,12 @@ MapsFileInfoList Maps::getAllMapFileInfos( const bool isForEditor, const uint8_t
 
     MapsFileInfoList validMaps = getValidMaps( maps, humanPlayerCount, isForEditor, true );
 
+    if (!isPOLSupported && !isForEditor && humanPlayerCount == 1) {
+        Maps::FileInfo watch;
+        const auto location = Settings::GetLastFile("maps","Watch.fh2m");
+        if (!location.empty() && watch.readResurrectionMap(location,false))
+            validMaps.emplace_back(std::move(watch));
+    }
     if ( isPOLSupported ) {
         const ListFiles resurrectionMaps = Settings::FindFiles( "maps", ".fh2m", false );
         MapsFileInfoList validResurrectionMaps = getValidMaps( resurrectionMaps, humanPlayerCount, isForEditor, false );

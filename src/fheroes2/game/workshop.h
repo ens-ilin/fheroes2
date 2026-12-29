@@ -1,0 +1,113 @@
+// Local workshop for fheroes2 1.1.1, GPL-2.0-or-later.
+#include "map_format_info.h"
+#include "map_format_helper.h"
+#include "maps_fileinfo.h"
+#include "world_object_uid.h"
+#include "ui_map_object.h"
+#include "ground.h"
+#include "world.h"
+#include "kingdom.h"
+#include "heroes.h"
+#include "race.h"
+#include "difficulty.h"
+#include "game_io.h"
+#include "game_mode.h"
+#include <fstream>
+#include <chrono>
+#include <SDL_stdinc.h>
+size_t workshopAudioCheck();
+static int workshopCheck(Settings & conf)
+{
+    using G = Maps::ObjectGroup;
+    std::ofstream log("../Workshop/check.txt");
+    Maps::Map_Format::MapFormat map;
+    map.size = 36;
+    map.language = fheroes2::SupportedLanguage::Russian;
+    map.tiles.resize(1296);
+    uint32_t seed = 87;
+    for (auto & t: map.tiles) {
+        seed = seed * 1664525u + 1013904223u;
+        t.terrainIndex = 68 + (seed >> 29);
+        t.terrainFlag = (seed >> 15) & 3;
+    }
+    Maps::setLastObjectUID(0);
+    auto put = [&](int pos, G group, uint32_t type) {
+        Maps::getNewObjectUID();
+        Maps::addObjectToMap(map,pos,group,type);
+    };
+    auto town = [&](int pos, uint32_t color, uint32_t race, const char *name, const char *hero) {
+        put(pos,G::LANDSCAPE_TOWN_BASEMENTS,fheroes2::getTownBasementId(Maps::Ground::GRASS));
+        Maps::addObjectToMap(map,pos,G::KINGDOM_TOWNS,race*2);
+        Maps::addObjectToMap(map,pos-1,G::LANDSCAPE_FLAGS,color*2);
+        Maps::addObjectToMap(map,pos+1,G::LANDSCAPE_FLAGS,color*2+1);
+        map.castleMetadata.at(Maps::getLastObjectUID()).customName=name;
+        put(pos+36,G::KINGDOM_HEROES,color*7+race);
+        map.heroMetadata.at(Maps::getLastObjectUID()).customName=hero;
+    };
+    Maps::Map_Format::DailyEvent event;
+#include "scenario.inc"
+    event.humanPlayerColors=1;
+    event.computerPlayerColors=2;
+    map.dailyEvents.push_back(event);
+    map.humanPlayerColors=1;
+    map.computerPlayerColors=2;
+    log << "scenario prepared" << std::endl;
+    if (!Maps::updateMapPlayers(map) || map.availablePlayerColors!=3) return 11;
+    const std::string file = System::concatPath(System::concatPath("..", "Workshop"), "Watch.fh2m");
+    if (!Maps::Map_Format::saveMap(file,map)) return 12;
+    Maps::Map_Format::MapFormat loaded;
+    if (!Maps::Map_Format::loadMap(file,loaded) || loaded.name!=map.name || loaded.dailyEvents.size()!=1 ||
+        loaded.dailyEvents[0].message!=event.message || loaded.dailyEvents[0].resources.gold!=event.resources.gold) return 13;
+    Maps::FileInfo fi;
+    if (!fi.readResurrectionMap(file,false)) return 14;
+    log << "scenario roundtrip ok. Day " << event.firstOccurrenceDay << " gold " << event.resources.gold << std::endl;
+    conf.SetGameType(Game::TYPE_STANDARD);
+    conf.SetCurrentFileInfo(fi);
+    conf.GetPlayers().SetStartGame();
+    if (!world.loadResurrectionMap(file)) return 15;
+    log << "world " << world.w() << "x" << world.h() << std::endl;
+    for(int id: {1,2}) {
+        auto & k=world.GetKingdom(id);
+        log << "player " << id << " heroes " << k.GetHeroes().size() << " towns " << k.GetCastles().size() << std::endl;
+        if(k.GetHeroes().empty() || k.GetCastles().size()!=1) return 16;
+        log << "moves " << k.GetHeroes().front()->GetMaxMovePoints(false) << std::endl;
+    }
+    log << "AI movement by difficulty";
+    for (int i=0;i<5;++i) log << ' ' << Difficulty::GetHeroMovementBonusForAI(i);
+    log << std::endl;
+    const size_t bytes = workshopAudioCheck();
+    log << "verified PCM bytes " << bytes << std::endl;
+    if (!bytes) return 17;
+    log << "race " << Race::String(Race::KNGT) << std::endl;
+    if (std::string(Race::String(Race::KNGT))!=expectedRace) return 18;
+    using Clock=std::chrono::steady_clock;
+    const auto start=Clock::now();
+    uint64_t sum=0;
+    for(int i=0;i<100000;++i) sum+=static_cast<unsigned char>(Race::String(1<<(i%6))[0]);
+    log << "100k race translations us " << std::chrono::duration_cast<std::chrono::microseconds>(Clock::now()-start).count() << " checksum " << sum << std::endl;
+    conf.SetCurrentColor(1);
+    if(event.firstOccurrenceDay<=7) {
+        while(world.CountDay()<event.firstOccurrenceDay) world.NewDay();
+        auto & k=world.GetKingdom(1);
+        const auto gold=k.GetFunds().gold;
+        const auto income=world.CountDay()>1?k.GetIncome().gold:0;
+        k.ActionNewDayResourceUpdate({});
+        log << "event credited " << k.GetFunds().gold-gold-income << std::endl;
+        if(k.GetFunds().gold-gold-income!=event.resources.gold) return 19;
+    }
+    const auto day=world.CountDay();
+    const auto gold=world.GetKingdom(1).GetFunds().gold;
+    const std::string sav="../Workshop/TestProfile/probe.sav";
+    if (!Game::Save(sav)) return 20;
+    log << "save ok" << std::endl;
+    world.NewDay();
+    if (Game::Load(sav)!=fheroes2::GameMode::START_GAME || world.CountDay()!=day || world.GetKingdom(1).GetFunds().gold!=gold) return 21;
+    log << "load ok, day " << day << " gold " << gold << std::endl;
+    const auto maps=Maps::getAllMapFileInfos(false,1);
+    int found=0;
+    for (const auto & item:maps) if(System::GetBasename(item.filename)=="Watch.fh2m") ++found;
+    log << "scenario list " << maps.size() << " Watch " << found << std::endl;
+    if (SDL_getenv("FH2_CHECK_LIST") && found!=1) return 22;
+    log << "PASS" << std::endl;
+    return 0;
+}

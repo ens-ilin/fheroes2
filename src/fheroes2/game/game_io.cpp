@@ -82,7 +82,8 @@ namespace
             info.worldWeek = worldWeek;
             info.worldMonth = worldMonth;
 
-            if ( fi.version != GameVersion::SUCCESSION_WARS ) {
+            const bool baseWatch = fi.version == GameVersion::RESURRECTION && System::GetBasename(fi.filename) == "Watch.fh2m";
+            if ( !baseWatch && fi.version != GameVersion::SUCCESSION_WARS ) {
                 status |= REQUIRES_POL_RESOURCES;
             }
         }

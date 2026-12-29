@@ -64,12 +64,13 @@
 #include "timing.h"
 #include "ui_tool.h"
 #include "zzlib.h"
+#include "workshop.h"
 
 namespace
 {
     std::string GetCaption()
     {
-        return std::string( "fheroes2 engine, version: " + Settings::GetVersion() );
+        return std::string( "Watch Workshop / fheroes2 " + Settings::GetVersion() );
     }
 
     void ReadConfigs()
@@ -327,6 +328,7 @@ int main( int argc, char ** argv )
 
         conf.setGameLanguage( conf.getGameLanguage() );
 
+        if ( SDL_getenv("FH2_WORKSHOP_TEST") ) return workshopCheck(conf);
         if ( conf.isShowIntro() ) {
             fheroes2::showTeamInfo();
 
