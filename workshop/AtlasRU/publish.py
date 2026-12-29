@@ -15,6 +15,8 @@ screens.update({k.replace('.png','-press.png'):v+' · нажатие' for k,v in
 screens.update({'../TextRU/after/'+k+'.png':v for k,v in {
     'multi':'Совместная игра · подсказка','loadMulti':'Загрузка · подсказка','battle':'Битва',
     'standard':'Зал славы · карты','campaign':'Зал славы · кампании','quit':'Выход'}.items()})
+screens.update({'../TextRU/files-02/files.png':'Файловое меню · светлое',
+                '../TextRU/files-02/dark/files.png':'Файловое меню · тёмное'})
 page=page.replace('/*READER*/',(out/'reader.js').read_text('utf8')).replace('/*SCREENS*/',json.dumps({k:v for k,v in screens.items() if (out/k).is_file()},ensure_ascii=False))
 temp=out/'atlas.tmp'
 temp.write_text(page,'utf8')
