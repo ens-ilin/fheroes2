@@ -16,6 +16,8 @@
     "highscores|Return to the main menu.": "Вернуться в главное меню."
   },
   "text": {
+    "SAVE\nGAME": "ЗАПИСЬ\nИГРЫ",
+    "LOAD\nGAME": "ОТКРЫТЬ\nИГРУ",
     "File Options": "Файловое меню",
     "hotkey|file options": "файловое меню",
     "Bring up the file options menu, allowing you to load, save, start a new game or quit.": "Начать новую игру, загрузить или сохранить партию либо выйти из игры.",
