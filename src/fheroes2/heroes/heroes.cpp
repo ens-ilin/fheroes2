@@ -1024,6 +1024,9 @@ uint32_t Heroes::GetMaxMovePoints( const bool onWater ) const
             }
         }
 
+        // Watch riders, land only.
+        if ( result && GetRace() == Race::KNGT ) result += 100;
+
         // Influence of Logistics skill
         result = UpdateMovementPoints( result, Skill::Secondary::LOGISTICS );
 

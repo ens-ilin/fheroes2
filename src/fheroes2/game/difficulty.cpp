@@ -177,9 +177,9 @@ double Difficulty::getGoldIncomeBonusForAI( const int difficulty )
 int Difficulty::GetHeroMovementBonusForAI( int difficulty )
 {
     switch ( difficulty ) {
-    case Difficulty::EXPERT:
-    case Difficulty::IMPOSSIBLE:
-        return 75;
+    case Difficulty::HARD: return 40;
+    case Difficulty::EXPERT: return 90;
+    case Difficulty::IMPOSSIBLE: return 150;
     default:
         break;
     }
