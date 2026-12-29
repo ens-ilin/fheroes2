@@ -193,7 +193,10 @@ namespace
     void LoadWAV( int m82, std::vector<uint8_t> & v )
     {
         DEBUG_LOG( DBG_GAME, DBG_TRACE, M82::GetString( m82 ) )
-        const std::vector<uint8_t> & body = getDataFromAggFile( M82::GetString( m82 ), false );
+        auto body = getDataFromAggFile( M82::GetString( m82 ), false );
+        if ( m82 >= M82::PICKUP01 && m82 <= M82::PICKUP07 ) {
+            for (auto & sample: body) sample = static_cast<uint8_t>(128 + (int(sample)-128)*3/4);
+        }
 
         if ( !body.empty() ) {
             StreamBuf wavHeader( 44 );
@@ -995,4 +998,20 @@ namespace AudioManager
         lastRequestedMusicTrackId = MUS::UNKNOWN;
         currentMusicTrackId = MUS::UNKNOWN;
     }
+}
+
+size_t workshopAudioCheck()
+{
+    const std::scoped_lock<std::recursive_mutex> lock( g_asyncSoundManager.resourceMutex() );
+    size_t count = 0;
+    for (int id=M82::PICKUP01;id<=M82::PICKUP07;++id) {
+        const auto src = getDataFromAggFile(M82::GetString(id),false);
+        std::vector<uint8_t> out;
+        LoadWAV(id,out);
+        if (src.empty() || out.size()!=src.size()+44) return 0;
+        for (size_t i=0;i<src.size();++i)
+            if (out[i+44]!=128+(int(src[i])-128)*3/4) return 0;
+        count+=src.size();
+    }
+    return count;
 }
