@@ -26,6 +26,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <iterator>
 #include <memory>
 #include <string>
 #include <utility>
@@ -54,6 +55,7 @@
 #include "translations.h"
 #include "ui_button.h"
 #include "ui_dialog.h"
+#include "ui_language.h"
 #include "ui_text.h"
 #include "ui_tool.h"
 #include "ui_window.h"
@@ -235,6 +237,137 @@ const char * getPlayerOrderString( const size_t player )
     return {};
 }
 
+namespace
+{
+    struct RankingRow
+    {
+        const char * label;
+        const char * help;
+        uint32_t minimum;
+        int32_t y;
+        int ( *value )( int );
+
+        bool visible( const uint32_t guilds ) const
+        {
+            return guilds >= minimum;
+        }
+    };
+
+    // The upper table compares kingdoms. The lower four rows follow player colors, regardless of rank.
+    const RankingRow rankingRows[] = {
+        { "Number of Towns:", "ranking|Towns help", 1, 31, []( int c ) { return static_cast<int>( world.GetKingdom( c ).GetCountTown() ); } },
+        { "Number of Castles:", "ranking|Castles help", 1, 55, []( int c ) { return static_cast<int>( world.GetKingdom( c ).GetCountCastle() ); } },
+        { "Number of Heroes:", "ranking|Heroes help", 1, 79, []( int c ) { return static_cast<int>( world.GetKingdom( c ).GetHeroes().size() ); } },
+        { "Gold in Treasury:", "ranking|Gold help", 2, 103, []( int c ) { return world.GetKingdom( c ).GetFunds().Get( Resource::GOLD ); } },
+        { "Wood & Ore:", "ranking|Materials help", 2, 127, getWoodOreValue },
+        { "Gems, Cr, Slf & Mer:", "ranking|Rare help", 3, 151, getGemsCrSlfMerValue },
+        { "Obelisks Found:", "ranking|Obelisks help", 3, 175, []( int c ) { return static_cast<int>( world.GetKingdom( c ).CountVisitedObjects( MP2::OBJ_OBELISK ) ); } },
+        { "Artifacts:", "ranking|Artifacts help", 4, 199, []( int c ) { return static_cast<int>( world.GetKingdom( c ).GetCountArtifacts() ); } },
+        { "Total Army Strength:", "ranking|Armies help", 4, 223, []( int c ) { return static_cast<int>( world.GetKingdom( c ).GetArmiesStrength() ); } },
+        { "Income:", "ranking|Income help", 5, 247, []( int c ) { return world.GetKingdom( c ).GetIncome().gold; } },
+        { "Best Hero:", "ranking|Hero help", 1, 309, nullptr },
+        { "Best Hero Stats:", "ranking|Stats help", 2, 352, nullptr },
+        { "Personality:", "ranking|Personality help", 3, 394, nullptr },
+        { "Best Monster:", "ranking|Monster help", 4, 429, nullptr },
+    };
+    constexpr size_t heroRow = 10;
+    constexpr size_t statsRow = 11;
+    constexpr size_t personalityRow = 12;
+    constexpr size_t creatureRow = 13;
+    constexpr int32_t firstColumn = 264;
+    constexpr int32_t columnWidth = 68;
+    constexpr int32_t labelRight = 207;
+
+    bool isRussianReport()
+    {
+        return fheroes2::getCurrentLanguage() == fheroes2::SupportedLanguage::Russian;
+    }
+
+    std::string rankingHelp( const RankingRow & row, const uint32_t guilds )
+    {
+        std::string body = _( row.help );
+        if ( !row.visible( guilds ) ) {
+            static const char * const requirements[] = { "ranking|Need 2", "ranking|Need 3", "ranking|Need 4", "ranking|Need 5" };
+            body += "\n\n";
+            body += _( requirements[row.minimum - 2] );
+        }
+        return body;
+    }
+
+    void showRankingHelp( const int32_t y, const uint32_t guilds, const bool oracle )
+    {
+        if ( y < 26 ) {
+            fheroes2::showStandardTextMessage( _( "ranking|Rank" ), _( "ranking|Ties" ), Dialog::ZERO );
+            return;
+        }
+        if ( y >= 266 && y < 300 ) {
+            fheroes2::showStandardTextMessage( _( "ranking|Players" ), _( "ranking|Colors" ), Dialog::ZERO );
+            return;
+        }
+        if ( y >= 461 ) {
+            fheroes2::showStandardTextMessage( oracle ? _( "Oracle" ) : _( "Thieves' Guild" ), oracle ? _( "ranking|Oracle" ) : _( "ranking|Guild" ), Dialog::ZERO );
+            return;
+        }
+        // Resolve from the bottom so that a portrait or a flag belongs to the same row as its caption.
+        for ( size_t i = std::size( rankingRows ); i > 0; --i ) {
+            const RankingRow & row = rankingRows[i - 1];
+            if ( y >= row.y - ( row.value ? 5 : 9 ) ) {
+                std::string title = _( row.label );
+                if ( !title.empty() && title.back() == ':' ) {
+                    title.pop_back();
+                }
+                fheroes2::showStandardTextMessage( title, rankingHelp( row, guilds ), Dialog::ZERO );
+                return;
+            }
+        }
+    }
+
+    void drawRankingHeadings( const Colors & colors, const fheroes2::Point & origin, fheroes2::Image & output )
+    {
+        fheroes2::Text text;
+        const bool russian = isRussianReport();
+        if ( russian ) {
+            text.set( _( "ranking|Rank" ), fheroes2::FontType::normalYellow() );
+            text.draw( origin.x + labelRight - text.width(), origin.y + 3, output );
+            text.set( _( "ranking|Players" ), fheroes2::FontType::normalYellow() );
+            text.draw( origin.x + labelRight - text.width(), origin.y + 278, output );
+        }
+        // A sixth normal-size Russian color name can extend beyond the right edge.
+        const bool compact = russian && colors.size() == 6;
+        for ( size_t i = 0; i < colors.size(); ++i ) {
+            const int32_t x = origin.x + firstColumn + static_cast<int32_t>( i ) * columnWidth;
+            text.set( getPlayerOrderString( i ), fheroes2::FontType::normalWhite() );
+            text.draw( x - text.width() / 2, origin.y + 3, output );
+            text.set( Color::String( colors[i] ), compact ? fheroes2::FontType::smallWhite() : fheroes2::FontType::normalWhite() );
+            text.draw( x - text.width() / 2, origin.y + ( compact ? 279 : ( i % 2 ? 286 : 271 ) ), output );
+        }
+    }
+
+    void drawRankingTable( const Colors & colors, const uint32_t guilds, const fheroes2::Point & origin, const bool evil, fheroes2::Image & output )
+    {
+        drawRankingHeadings( colors, origin, output );
+        std::vector<ValueColors> groups;
+        groups.reserve( colors.size() );
+        const int32_t x = origin.x + firstColumn;
+        for ( const RankingRow & row : rankingRows ) {
+            const fheroes2::Text label( _( row.label ), fheroes2::FontType::normalWhite() );
+            label.draw( origin.x + labelRight - label.width(), origin.y + row.y, output );
+            if ( row.value && row.visible( guilds ) ) {
+                getInfo( groups, colors, row.value );
+                drawFlags( groups, { x, origin.y + row.y }, columnWidth, colors.size(), output );
+            }
+        }
+        drawHeroIcons( colors, rankingRows[statsRow].visible( guilds ), { x, origin.y + rankingRows[heroRow].y - 4 }, columnWidth,
+                       evil ? ICN::LOCATORE : ICN::LOCATORS, output );
+        if ( rankingRows[personalityRow].visible( guilds ) ) {
+            drawPersonality( colors, { x, origin.y + rankingRows[personalityRow].y + 3 }, columnWidth, output );
+        }
+        if ( rankingRows[creatureRow].visible( guilds ) ) {
+            drawBestMonsterIcons( colors, { x, origin.y + rankingRows[creatureRow].y + fheroes2::getFontHeight( fheroes2::FontSize::NORMAL ) / 2 }, columnWidth, output );
+        }
+    }
+}
+
 void Dialog::ThievesGuild( const bool oracle )
 {
     // Set the cursor image.This dialog does not require a cursor restorer. It is called from other dialogs that have the same cursor
@@ -274,22 +407,11 @@ void Dialog::ThievesGuild( const bool oracle )
 
     const uint32_t thievesGuildCount = oracle ? 0xFF : world.GetKingdom( Settings::Get().CurrentColor() ).GetCountBuilding( BUILD_THIEVESGUILD );
 
-    std::vector<ValueColors> valuesForPlayerColors;
     const Colors colors( Game::GetActualKingdomColors() );
-    const size_t playersCount = colors.size();
-    valuesForPlayerColors.reserve( playersCount );
-    const int32_t textOffsetX = dialogRoi.x + 207;
-    const int32_t startOffsetX = dialogRoi.x + 264;
-    const int32_t stepX = 68;
+    drawRankingTable( colors, thievesGuildCount, { dialogRoi.x, dialogRoi.y }, isEvilInterfaceTown, display );
+
     fheroes2::Text text;
-    fheroes2::Point offset( startOffsetX, dialogRoi.y + 3 );
-
-    for ( size_t player = 0; player < playersCount; ++player ) {
-        text.set( getPlayerOrderString( player ), fheroes2::FontType::normalWhite() );
-        text.draw( offset.x - text.width() / 2, offset.y, display );
-        offset.x += stepX;
-    }
-
+    fheroes2::Point offset;
     // Status bar.
     const int32_t exitWidth = fheroes2::AGG::GetICN( ICN::BUTTON_GUILDWELL_EXIT, 0 ).width();
     const int32_t bottomBarOffsetY = 461;
@@ -312,132 +434,6 @@ void Dialog::ThievesGuild( const bool oracle )
     offset.x = dialogRoi.x + ( fheroes2::Display::DEFAULT_WIDTH - exitWidth - text.width() ) / 2;
     text.draw( offset.x, dialogRoi.y + 464, display );
 
-    text.set( _( "Number of Towns:" ), fheroes2::FontType::normalWhite() );
-    offset.y = dialogRoi.y + 31;
-    text.draw( textOffsetX - text.width(), offset.y, display );
-
-    offset.x = startOffsetX;
-    getInfo( valuesForPlayerColors, colors, []( const int color ) { return static_cast<int>( world.GetKingdom( color ).GetCountTown() ); } );
-    drawFlags( valuesForPlayerColors, offset, stepX, playersCount, display );
-
-    text.set( _( "Number of Castles:" ), fheroes2::FontType::normalWhite() );
-    offset.y += 24;
-    text.draw( textOffsetX - text.width(), offset.y, display );
-
-    getInfo( valuesForPlayerColors, colors, []( const int color ) { return static_cast<int>( world.GetKingdom( color ).GetCountCastle() ); } );
-    drawFlags( valuesForPlayerColors, offset, stepX, playersCount, display );
-
-    text.set( _( "Number of Heroes:" ), fheroes2::FontType::normalWhite() );
-    offset.y += 24;
-    text.draw( textOffsetX - text.width(), offset.y, display );
-
-    getInfo( valuesForPlayerColors, colors, []( const int color ) { return static_cast<int>( world.GetKingdom( color ).GetHeroes().size() ); } );
-    drawFlags( valuesForPlayerColors, offset, stepX, playersCount, display );
-
-    text.set( _( "Gold in Treasury:" ), fheroes2::FontType::normalWhite() );
-    offset.y += 24;
-    text.draw( textOffsetX - text.width(), offset.y, display );
-
-    if ( thievesGuildCount > 1 ) {
-        getInfo( valuesForPlayerColors, colors, []( const int color ) { return world.GetKingdom( color ).GetFunds().Get( Resource::GOLD ); } );
-        drawFlags( valuesForPlayerColors, offset, stepX, playersCount, display );
-    }
-
-    text.set( _( "Wood & Ore:" ), fheroes2::FontType::normalWhite() );
-    offset.y += 24;
-    text.draw( textOffsetX - text.width(), offset.y, display );
-
-    if ( thievesGuildCount > 1 ) {
-        getInfo( valuesForPlayerColors, colors, getWoodOreValue );
-        drawFlags( valuesForPlayerColors, offset, stepX, playersCount, display );
-    }
-
-    text.set( _( "Gems, Cr, Slf & Mer:" ), fheroes2::FontType::normalWhite() );
-    offset.y += 24;
-    text.draw( textOffsetX - text.width(), offset.y, display );
-
-    if ( thievesGuildCount > 2 ) {
-        getInfo( valuesForPlayerColors, colors, getGemsCrSlfMerValue );
-        drawFlags( valuesForPlayerColors, offset, stepX, playersCount, display );
-    }
-
-    text.set( _( "Obelisks Found:" ), fheroes2::FontType::normalWhite() );
-    offset.y += 24;
-    text.draw( textOffsetX - text.width(), offset.y, display );
-
-    if ( thievesGuildCount > 2 ) {
-        getInfo( valuesForPlayerColors, colors, []( const int color ) { return static_cast<int>( world.GetKingdom( color ).CountVisitedObjects( MP2::OBJ_OBELISK ) ); } );
-        drawFlags( valuesForPlayerColors, offset, stepX, playersCount, display );
-    }
-
-    text.set( _( "Artifacts:" ), fheroes2::FontType::normalWhite() );
-    offset.y += 24;
-    text.draw( textOffsetX - text.width(), offset.y, display );
-
-    if ( thievesGuildCount > 3 ) {
-        getInfo( valuesForPlayerColors, colors, []( const int color ) { return static_cast<int>( world.GetKingdom( color ).GetCountArtifacts() ); } );
-        drawFlags( valuesForPlayerColors, offset, stepX, playersCount, display );
-    }
-
-    text.set( _( "Total Army Strength:" ), fheroes2::FontType::normalWhite() );
-    offset.y += 24;
-    text.draw( textOffsetX - text.width(), offset.y, display );
-
-    if ( thievesGuildCount > 3 ) {
-        getInfo( valuesForPlayerColors, colors, []( const int color ) { return static_cast<int>( world.GetKingdom( color ).GetArmiesStrength() ); } );
-        drawFlags( valuesForPlayerColors, offset, stepX, playersCount, display );
-    }
-
-    text.set( _( "Income:" ), fheroes2::FontType::normalWhite() );
-    offset.y += 24;
-    text.draw( textOffsetX - text.width(), offset.y, display );
-
-    if ( thievesGuildCount > 4 ) {
-        getInfo( valuesForPlayerColors, colors, []( const int color ) { return world.GetKingdom( color ).GetIncome().gold; } );
-        drawFlags( valuesForPlayerColors, offset, stepX, playersCount, display );
-    }
-
-    // Render color's names for each player.
-    offset.y += 24;
-    bool shiftVertically = false;
-    for ( const int color : colors ) {
-        text.set( Color::String( color ), fheroes2::FontType::normalWhite() );
-        text.draw( offset.x - text.width() / 2, shiftVertically ? ( offset.y + 15 ) : offset.y, display );
-        offset.x += stepX;
-        shiftVertically = !shiftVertically;
-    }
-
-    text.set( _( "Best Hero:" ), fheroes2::FontType::normalWhite() );
-    offset.y += 38;
-    text.draw( textOffsetX - text.width(), offset.y, display );
-
-    offset.x = startOffsetX;
-    offset.y -= 4;
-    const int frameIcnID = isEvilInterfaceTown ? ICN::LOCATORE : ICN::LOCATORS;
-    drawHeroIcons( colors, thievesGuildCount > 1, offset, stepX, frameIcnID, display );
-
-    text.set( _( "Best Hero Stats:" ), fheroes2::FontType::normalWhite() );
-    offset.y += 47;
-    text.draw( textOffsetX - text.width(), offset.y, display );
-
-    text.set( _( "Personality:" ), fheroes2::FontType::normalWhite() );
-    offset.y += 42;
-    text.draw( textOffsetX - text.width(), offset.y, display );
-
-    offset.y += 3;
-    if ( thievesGuildCount > 2 ) {
-        drawPersonality( colors, offset, stepX, display );
-    }
-
-    text.set( _( "Best Monster:" ), fheroes2::FontType::normalWhite() );
-    offset.y += 32;
-    text.draw( textOffsetX - text.width(), offset.y, display );
-
-    offset.y += text.height() / 2;
-    if ( thievesGuildCount > 3 ) {
-        drawBestMonsterIcons( colors, offset, stepX, display );
-    }
-
     buttonExit.draw();
 
     // Fade-in thieves guild dialog.
@@ -459,6 +455,9 @@ void Dialog::ThievesGuild( const bool oracle )
         }
         if ( le.isMouseRightButtonPressedInArea( buttonExit.area() ) ) {
             fheroes2::showStandardTextMessage( _( "Exit" ), _( "Exit this menu." ), Dialog::ZERO );
+        }
+        else if ( isRussianReport() && le.isMouseRightButtonPressedInArea( dialogRoi ) ) {
+            showRankingHelp( le.getMouseCursorPos().y - dialogRoi.y, thievesGuildCount, oracle );
         }
     }
 
