@@ -478,3 +478,5 @@ void Dialog::ThievesGuild( const bool oracle )
         fheroes2::fadeInDisplay( dialogRoi, !isDefaultScreenSize );
     }
 }
+
+#include "workshop_rankings.h"

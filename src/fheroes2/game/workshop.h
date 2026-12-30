@@ -33,6 +33,7 @@
 #include <chrono>
 #include <SDL_stdinc.h>
 size_t workshopAudioCheck();
+bool workshopRankingsReport( std::ostream & log );
 
 static bool workshopMarketReport( std::ostream & log )
 {
@@ -432,6 +433,9 @@ static int workshopCheck(Settings & conf)
         }
         if ( !workshopMarketReport( log ) ) {
             return 27;
+        }
+        if ( !workshopRankingsReport( log ) ) {
+            return 29;
         }
         if ( !workshopGiftTest( log ) ) {
             return 28;
