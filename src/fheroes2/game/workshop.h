@@ -19,6 +19,9 @@
 #include "icn.h"
 #include "image_tool.h"
 #include "monster.h"
+#include "mageguild.h"
+#include "payment.h"
+#include "spell_info.h"
 #include "skill.h"
 #include "tools.h"
 #include "translations.h"
@@ -28,6 +31,96 @@
 #include <chrono>
 #include <SDL_stdinc.h>
 size_t workshopAudioCheck();
+
+// Run after the save/load test. Only the disposable computer player's treasury is used.
+static bool workshopGuildReport( std::ostream & log )
+{
+    Kingdom & kingdom = world.GetKingdom( 2 );
+    if ( kingdom.GetHeroes().empty() ) {
+        return false;
+    }
+    Heroes & buyer = *kingdom.GetHeroes().front();
+    const int price = PaymentConditions::BuySpellBook().gold;
+    if ( buyer.isControlHuman() || buyer.HaveSpellBook() || price != 500 ) {
+        return false;
+    }
+    const Funds initialFunds = kingdom.GetFunds();
+    kingdom.OddFundsResource( initialFunds );
+    kingdom.AddFundsResource( Funds( Resource::GOLD, price - 1 ) );
+    if ( buyer.BuySpellBook( nullptr ) || buyer.HaveSpellBook() || kingdom.GetFunds().gold != price - 1 ) {
+        return false;
+    }
+    kingdom.AddFundsResource( Funds( Resource::GOLD, 1 ) );
+    if ( !buyer.BuySpellBook( nullptr ) || !buyer.HaveSpellBook() || kingdom.GetFunds().gold != 0 ) {
+        return false;
+    }
+    kingdom.AddFundsResource( initialFunds );
+    if ( buyer.BuySpellBook( nullptr ) || kingdom.GetFunds().gold != initialFunds.gold ) {
+        return false;
+    }
+    log << "book purchase 499/500/duplicate ok" << std::endl;
+
+    MageGuild guild;
+    guild.initialize( Race::WZRD, true );
+    const size_t slots[] = { 0, 3, 3, 2, 2, 1 };
+    for ( int level = 1; level <= 5; ++level ) {
+        if ( guild.GetSpells( level, false, level ).size() != slots[level] || guild.GetSpells( level, true, level ).size() != slots[level] + 1
+             || !guild.GetSpells( level - 1, true, level ).empty() ) {
+            return false;
+        }
+    }
+    SpellStorage spells;
+    for ( const int id : Spell::getAllSpellIdsSuitableForSpellBook() ) {
+        spells.Append( Spell( id ) );
+    }
+    for ( int rank = Skill::Level::NONE; rank <= Skill::Level::EXPERT; ++rank ) {
+        Heroes student( Heroes::LORDKILBURN, Race::KNGT );
+        if ( rank > 0 ) {
+            student.GetSecondarySkills().AddSkill( Skill::Secondary( Skill::Secondary::WISDOM, rank ) );
+        }
+        guild.educateHero( student, 5, true );
+        if ( !student.getMagicBookSpells().empty() || !student.SpellBookActivate() ) {
+            return false;
+        }
+        guild.educateHero( student, 5, true );
+        for ( const Spell & spell : guild.GetSpells( 5, true ) ) {
+            if ( student.HaveSpell( spell, true ) != ( spell.Level() <= rank + 2 ) ) {
+                return false;
+            }
+        }
+        student.AppendSpellsToBook( spells );
+        for ( const Spell & spell : spells ) {
+            if ( student.HaveSpell( spell, true ) != ( spell.Level() <= rank + 2 ) ) {
+                return false;
+            }
+        }
+        log << "wisdom " << rank << " learned " << student.getMagicBookSpells().size() << " of " << spells.size() << std::endl;
+    }
+
+    std::ofstream report( "../Workshop/spells.tsv" );
+    report << "id\tlevel\tcombat\tcost\tguildRows\tbookRows\tname\tdescription\n";
+    const auto font = fheroes2::FontType::smallWhite();
+    for ( const Spell & spell : spells ) {
+        const std::string name = spell.GetName();
+        const uint32_t cost = spell.spellPoints();
+        const fheroes2::Text label( name, font );
+        const fheroes2::Text book( name + ( label.rows( 80 ) == 1 ? '\n' : ' ' ) + '[' + std::to_string( cost ) + ']', font );
+        std::string body = fheroes2::getSpellDescription( spell, nullptr );
+        if ( spell.Level() < 1 || spell.Level() > 5 || body.empty() || body.find( "%{" ) != std::string::npos ) {
+            return false;
+        }
+        for ( char & ch : body ) {
+            if ( ch == '\n' ) {
+                ch = ' ';
+            }
+        }
+        report << spell.GetID() << '\t' << spell.Level() << '\t' << spell.isCombat() << '\t' << cost << '\t' << label.rows( 78 ) << '\t' << book.rows( 80 )
+               << '\t' << name << '\t' << body << '\n';
+    }
+    report.close();
+    return spells.size() == 65 && report.good();
+}
+
 // Report the same names, prices and weekly growth as the well and recruitment dialogs.
 static bool workshopRecruitmentReport( std::ostream & log )
 {
@@ -238,6 +331,9 @@ static int workshopCheck(Settings & conf)
         }
         if ( !workshopRecruitmentReport( log ) ) {
             return 25;
+        }
+        if ( !workshopGuildReport( log ) ) {
+            return 26;
         }
     }
     log << "PASS" << std::endl;
