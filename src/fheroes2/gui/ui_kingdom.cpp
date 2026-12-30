@@ -34,6 +34,7 @@
 #include "mp2.h"
 #include "translations.h"
 #include "ui_dialog.h"
+#include "ui_language.h"
 #include "ui_text.h"
 #include "world.h"
 
@@ -80,8 +81,9 @@ namespace fheroes2
                                                                                 { TILEWIDTH * 2 + lighthouseLight.x(), TILEWIDTH + lighthouseLight.y() - topOffset }, 61,
                                                                                 getAnimationDelayValue( Game::MAPS_DELAY ) );
 
-        // StringObject on OBJ_LIGHTHOUSE with count 2 for the plural of lighthouse
-        showMessage( Text( StringObject( MP2::OBJ_LIGHTHOUSE, 2 ), FontType::normalYellow() ), Text( body, FontType::normalWhite() ), buttons,
+        // A standalone Russian heading needs the nominative plural, unlike the counted form for two lighthouses.
+        const char * title = getCurrentLanguage() == SupportedLanguage::Russian ? _( "kingdom|Lighthouses" ) : StringObject( MP2::OBJ_LIGHTHOUSE, 2 );
+        showMessage( Text( title, FontType::normalYellow() ), Text( body, FontType::normalWhite() ), buttons,
                      { &lighthouseCustomDynamicImageElement, &lighthouseControlledElement } );
     }
 }
