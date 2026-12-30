@@ -12,10 +12,64 @@
 #include "difficulty.h"
 #include "game_io.h"
 #include "game_mode.h"
+#include "agg_image.h"
+#include "dialog.h"
+#include "icn.h"
+#include "image_tool.h"
+#include "skill.h"
+#include "ui_dialog.h"
+#include "ui_text.h"
 #include <fstream>
 #include <chrono>
 #include <SDL_stdinc.h>
 size_t workshopAudioCheck();
+// Called only by the isolated workshop test. Use the actual skill cards and the loaded game font.
+static bool workshopSkillReport( Heroes & hero, std::ostream & log )
+{
+    const fheroes2::FontType small = fheroes2::FontType::smallWhite();
+    const auto & frame = fheroes2::AGG::GetICN( ICN::SECSKILL, 15 );
+    const int32_t dx = frame.width() + 4;
+    const int32_t dy = frame.height() + 4;
+    fheroes2::Image sheet( 3 * dx, Skill::Secondary::ESTATES * dy );
+    sheet.fill( 36 );
+    std::ofstream report( "../Workshop/skills.tsv" );
+    report << "id\tlevel\ticonWidth\tnameWidth\tlevelWidth\ttextHeight\tname\trank\ttitle\tdescription\n";
+    int checked = 0;
+    for ( int id = Skill::Secondary::PATHFINDING; id <= Skill::Secondary::ESTATES; ++id ) {
+        for ( int level = Skill::Level::BASIC; level <= Skill::Level::EXPERT; ++level ) {
+            const Skill::Secondary skill( id, level );
+            if ( !skill.isValid() ) {
+                return false;
+            }
+            const std::string name = Skill::Secondary::String( id );
+            const std::string rank = Skill::Level::StringWithBonus( hero, skill );
+            const std::string title = skill.GetNameWithBonus( hero );
+            std::string body = skill.GetDescription( hero );
+            if ( body.empty() || body == "unknown" || body.find( "%{" ) != std::string::npos || title.empty() ) {
+                return false;
+            }
+            const int32_t width = fheroes2::AGG::GetICN( ICN::SECSKILL, skill.GetIndexSprite1() ).width();
+            const int32_t nameWidth = fheroes2::Text( name, small ).width();
+            const int32_t rankWidth = fheroes2::Text( rank, small ).width();
+            const int32_t height = fheroes2::Text( title, fheroes2::FontType::normalYellow() ).height( BOXAREA_WIDTH )
+                                   + fheroes2::Text( body, fheroes2::FontType::normalWhite() ).height( BOXAREA_WIDTH );
+            const fheroes2::SecondarySkillDialogElement card( skill, hero );
+            card.draw( sheet, { ( level - 1 ) * dx + 2, ( id - 1 ) * dy + 2 } );
+            for ( char & ch : body ) {
+                if ( ch == '\n' ) {
+                    ch = ' ';
+                }
+            }
+            report << id << '\t' << level << '\t' << width << '\t' << nameWidth << '\t' << rankWidth << '\t' << height << '\t'
+                   << name << '\t' << rank << '\t' << title << '\t' << body << '\n';
+            ++checked;
+        }
+    }
+    log << "skill cards rendered " << checked << std::endl;
+    report.close();
+    return checked == 42 && report.good() && fheroes2::Save( sheet, "../Workshop/skills.bmp" );
+}
+
 static int workshopCheck(Settings & conf)
 {
     using G = Maps::ObjectGroup;
@@ -108,6 +162,12 @@ static int workshopCheck(Settings & conf)
     for (const auto & item:maps) if(System::GetBasename(item.filename)=="Watch.fh2m") ++found;
     log << "scenario list " << maps.size() << " Watch " << found << std::endl;
     if (SDL_getenv("FH2_CHECK_LIST") && found!=1) return 22;
+    if ( SDL_getenv( "FH2_CHECK_LIST" ) ) {
+        const auto & heroes = world.GetKingdom( 1 ).GetHeroes();
+        if ( heroes.empty() || !workshopSkillReport( *heroes.front(), log ) ) {
+            return 23;
+        }
+    }
     log << "PASS" << std::endl;
     return 0;
 }

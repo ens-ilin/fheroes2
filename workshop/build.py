@@ -78,6 +78,8 @@ def compile_and_test(local, dest, revision, temp):
             target.parent.mkdir(exist_ok=True,parents=True)
             shutil.copyfile(f,target)
         shutil.copyfile(tools/'result.txt',dest/'engine-test.txt')
+        (dest/'skills.tsv').write_text((tools/'skills.tsv').read_text('cp1251'),encoding='utf8')
+        shutil.copyfile(tools/'skills.bmp',dest/'skills.bmp')
         for d in ('ru-640x480','ru-1280x720','ru-1920x1080','en-640x480'):
             shutil.copytree(menu/d,dest/'reports'/d)
         (dest/'revision.txt').write_text(revision+'\n'+digest(exe)+'  fheroes2.exe\n',encoding='ascii')
