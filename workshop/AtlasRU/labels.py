@@ -42,6 +42,22 @@ v=source('castle_well')
 for h,t in [('Exit','Exit this menu.'),('Max','Hire all creatures in the town.')]:
     line=v.count('\n',0,v.index('"'+t+'"'))+1
     dialogs.append(['castle_well.cpp',line,h,ru(h),t,ru(t)])
+# The guild and spell book use status lines and dialogs assembled from separate keys.
+for file,items in {
+    'castle_mageguild': [('Exit','Exit this menu.'),('', 'The above spells are available here.'),
+                         ('', 'The spells the hero can learn have been added to their book.')],
+    'heroes': [('', 'To cast spells, you must first buy a spell book for %{gold} gold.'),
+               ('', 'Do you wish to buy one?'),('', 'Unfortunately, you seem to be a little short of cash at the moment.'),
+               ('','You cannot have multiple spell books.')],
+    'castle_dialog': [('', 'You must purchase a spell book to use the mage guild, but you currently have no room for a spell book. Try giving one of your artifacts to another hero.')],
+    'spell_book': [('',k) for k in ('View Adventure Spells','View Combat Spells','Close Spellbook',
+                                   'Your hero has %{sp} spell points remaining out of %{max}.',
+                                   'You have no Magic Book, so you cannot cast a spell.','No spell to cast.')]
+}.items():
+    v=source(file)
+    for h,t in items:
+        line=v.count('\n',0,v.index('"'+t+'"'))+1
+        dialogs.append([file+'.cpp',line,h or '—',ru(h) if h else '—',t,ru(t)])
 # Garrison descriptions are stored in local variables before the popup call.
 v=source('castle_town')
 for mode in ('Spread','Grouped'):
