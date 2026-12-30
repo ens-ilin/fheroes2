@@ -213,7 +213,7 @@ namespace Tavern
         const FontType yellow = FontType::normalYellow();
         const FontType small = FontType::smallWhite();
         lettering( display, sign( castle.GetRace() ), p.x + width / 2, p.y + 10, 414, yellow );
-        std::string week = _( "tavern|Week" );
+        std::string week = _( "tavern|Week %{week}" );
         StringReplace( week, "%{week}", world.CountWeek() );
         lettering( display, castle.GetName() + "   /   " + week, p.x + width / 2, p.y + 32, 424, small );
         brass( display, p.x + width / 2, p.y + 50, 201 );
@@ -292,10 +292,10 @@ namespace Tavern
             }
             else {
                 title = _( "tavern|Seven" );
-                note = _( "tavern|Wallet" );
+                note = _( "tavern|Wallet %{gold}" );
                 StringReplace( note, "%{gold}", kingdom.GetFunds().gold );
                 if ( table.state == State::Ready ) {
-                    body = price( "tavern|Guide" );
+                    body = price( "tavern|Guide %{fee}" );
                     left = _( "tavern|Play" );
                     right = _( "tavern|RulesButton" );
                     note += "   " + std::string( _( "tavern|DiceHint" ) );
@@ -317,7 +317,7 @@ namespace Tavern
                         body = table.state == State::Won ? table.news : _( "tavern|Loss" );
                         left = _( "tavern|Again" );
                         right = _( "tavern|RulesButton" );
-                        note += "   " + price( "tavern|AgainHint" );
+                        note += "   " + price( "tavern|AgainHint %{fee}" );
                     }
                 }
             }
@@ -404,9 +404,9 @@ namespace Tavern
                     play( first );
                 }
                 else if ( !enemies( kingdom ) || kingdom.GetFunds().gold < fee ) {
-                    showStandardTextMessage( _( "tavern|StakeTitle" ), enemies( kingdom ) ? price( "tavern|NoGold" ) : _( "tavern|NoEnemy" ), Dialog::OK );
+                    showStandardTextMessage( _( "tavern|StakeTitle" ), enemies( kingdom ) ? price( "tavern|NoGold %{fee}" ) : _( "tavern|NoEnemy" ), Dialog::OK );
                 }
-                else if ( showStandardTextMessage( _( "tavern|StakeTitle" ), price( "tavern|Confirm" ), Dialog::YES | Dialog::NO ) == Dialog::YES
+                else if ( showStandardTextMessage( _( "tavern|StakeTitle" ), price( "tavern|Confirm %{fee}" ), Dialog::YES | Dialog::NO ) == Dialog::YES
                           && table.enter( kingdom ) ) {
                     play( true );
                 }
