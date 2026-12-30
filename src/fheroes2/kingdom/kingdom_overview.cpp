@@ -61,6 +61,7 @@
 #include "ui_button.h"
 #include "ui_dialog.h"
 #include "ui_kingdom.h"
+#include "ui_language.h"
 #include "ui_scrollbar.h"
 #include "ui_text.h"
 #include "ui_tool.h"
@@ -89,6 +90,45 @@ namespace
         }
 
         return output;
+    }
+
+    void drawRussianKingdomTitle( const fheroes2::Point & origin, const fheroes2::Sprite & background, fheroes2::Image & output )
+    {
+        if ( fheroes2::getCurrentLanguage() != fheroes2::SupportedLanguage::Russian ) {
+            return;
+        }
+
+        // OVERBACK has a baked English title between two gold rules. Keep it if the translation is missing.
+        const std::string title = _( "kingdom|KINGDOM OVERVIEW" );
+        constexpr int32_t width = 28;
+        constexpr int32_t height = 356;
+        constexpr int32_t step = 18;
+        if ( title.empty() || title == "KINGDOM OVERVIEW" || title.size() > height / step ) {
+            return;
+        }
+
+        // The Russian font uses one CP1251 byte per glyph. Center each sprite in its own row.
+        fheroes2::Image letters( width, height );
+        letters.reset();
+        int32_t y = ( height - static_cast<int32_t>( title.size() ) * step ) / 2;
+        for ( const char ch : title ) {
+            if ( ch != ' ' ) {
+                const fheroes2::Sprite & glyph = fheroes2::AGG::getChar( static_cast<uint8_t>( ch ), fheroes2::FontType::normalYellow() );
+                if ( glyph.empty() || glyph.width() > width - 2 || glyph.height() > step ) {
+                    return;
+                }
+                fheroes2::Blit( glyph, letters, ( width - glyph.width() ) / 2, y + ( step - glyph.height() ) / 2 );
+            }
+            y += step;
+        }
+
+        // Mirror the unlettered top strip to preserve the texture without touching the rules or the table.
+        for ( int32_t row = 0; row < height; ++row ) {
+            const int32_t sourceY = 2 + ( row / 28 % 2 == 0 ? row % 28 : 27 - row % 28 );
+            fheroes2::Copy( background, 1, sourceY, output, origin.x + 1, origin.y + 1 + row, width, 1 );
+        }
+        fheroes2::Blit( fheroes2::CreateContour( letters, 36 ), output, origin.x + 1, origin.y + 1 );
+        fheroes2::Blit( letters, output, origin.x + 1, origin.y + 1 );
     }
 
     void redrawCommonBackground( const fheroes2::Point & dst, const int visibleItems, fheroes2::Image & output )
@@ -678,7 +718,7 @@ void StatsCastlesList::RedrawBackground( const fheroes2::Point & dst )
     text.set( _( "Garrison" ), fheroes2::FontType::smallWhite() );
     text.draw( dst.x + 275 - text.width() / 2, offsetY, display );
 
-    text.set( _( "Available" ), fheroes2::FontType::smallWhite() );
+    text.set( fheroes2::getCurrentLanguage() == fheroes2::SupportedLanguage::Russian ? _( "kingdom|Available" ) : _( "Available" ), fheroes2::FontType::smallWhite() );
     text.draw( dst.x + 500 - text.width() / 2, offsetY, display );
 
     redrawCommonBackground( dst, VisibleItemCount(), display );
@@ -779,7 +819,9 @@ void Kingdom::openOverviewDialog()
     const fheroes2::Point cur_pt( background.activeArea().x, background.activeArea().y );
     fheroes2::Point dst_pt( cur_pt );
 
-    fheroes2::Blit( fheroes2::AGG::GetICN( ICN::OVERBACK, 0 ), display, dst_pt.x, dst_pt.y );
+    const fheroes2::Sprite & overview = fheroes2::AGG::GetICN( ICN::OVERBACK, 0 );
+    fheroes2::Blit( overview, display, dst_pt.x, dst_pt.y );
+    drawRussianKingdomTitle( dst_pt, overview, display );
 
     RedrawIncomeInfo( cur_pt, *this );
     RedrawFundsInfo( cur_pt, *this );
