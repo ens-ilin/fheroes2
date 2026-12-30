@@ -31,6 +31,9 @@ screens.update({'../TextRU/system-02/'+k+'.png':v for k,v in {
 screens.update({'../TextRU/commands-02/'+k+'.png':v for k,v in {
     'actions':'Игровые действия · светлое','dark/actions':'Игровые действия · тёмное',
     'info-press':'О карте · нажатие','dark/info-press':'О карте · нажатие в тёмном оформлении'}.items()})
+screens.update({'../TextRU/kingdom-02/'+k+'.png':v for k,v in {
+    'heroes':'Королевство · герои','towns':'Королевство · города и замки',
+    'income':'Доход королевства','lighthouse':'Маяки'}.items()})
 page=page.replace('/*READER*/',(out/'reader.js').read_text('utf8')).replace('/*SCREENS*/',json.dumps({k:v for k,v in screens.items() if (out/k).is_file()},ensure_ascii=False))
 temp=out/'atlas.tmp'
 temp.write_text(page,'utf8')

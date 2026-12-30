@@ -29,7 +29,7 @@ assert len(labels)-1==s.count('gettext_noop(')-s.count('gettext_noop( text )')
 write('Buttons.csv',labels)
 dialogs=[['Источник','Строка','Заголовок EN','Заголовок RU','Текст EN','Текст RU']]
 for file in ['game_newgame','game_loadgame','game_mainmenu','dialog_game_settings','dialog_graphics_settings','dialog_audio',
-             'interface_buttons','dialog_system_options','dialog_interface_settings','dialog_adventure']:
+             'interface_buttons','dialog_system_options','dialog_interface_settings','dialog_adventure','kingdom_overview']:
     v=source(file)
     for m in re.finditer(r'showStandardTextMessage\(\s*_\(\s*(".*?")\s*\),\s*_\(\s*(".*?")\s*\)',v,re.S):
         if len(m[1])>120 or ');' in m[2]:continue
@@ -42,9 +42,21 @@ for file in ['dialog_language_selection','dialog_resolution']:
     for m in re.finditer(pattern,v):
         h,t=map(ast.literal_eval,m.groups())
         dialogs.append([file+'.cpp',v.count('\n',0,m.start())+1,plain(h),ru(h),plain(t),ru(t)])
+# In 1.1.1 the lighthouse caption is a counted object name. The mod uses a standalone heading.
+v=source('ui_kingdom')
+for h,t in [('Kingdom Income','Kingdom Income per day.'),
+            ('Lighthouses','For every lighthouse controlled, your ships will move further each day.')]:
+    line=v.count('\n',0,v.index('"'+t+'"'))+1
+    original=mo.ngettext('Lighthouse',h,2) if h=='Lighthouses' else ru(h)
+    dialogs.append(['ui_kingdom.cpp',line,h,original,t,ru(t)])
 overrides={'Load Game':'Загрузить игру'}
 for n,row in enumerate(dialogs):
-    row.insert(4,'Заголовок в мастерской' if not n else overrides.get(row[2],row[3]) if row[0]=='game_mainmenu.cpp' else row[3])
+    heading=row[3]
+    if row[0]=='game_mainmenu.cpp':
+        heading=overrides.get(row[2],heading)
+    elif row[0]=='ui_kingdom.cpp' and row[2]=='Lighthouses':
+        heading=ru('kingdom|Lighthouses')
+    row.insert(4,heading if n else 'Заголовок в мастерской')
 write('Tips.csv',dialogs)
 print(len(labels)-1, len(dialogs)-1, 'no translation',[(r[0],r[1]) for r in labels if r[2]=='—'])
 if __name__=='__main__':
