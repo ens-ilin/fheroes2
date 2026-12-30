@@ -22,7 +22,11 @@
 
 #include <cstdint>
 
+struct Funds;
+class Kingdom;
+
 namespace fheroes2
 {
     uint32_t getTradeCost( uint32_t marketplaceCount, const int resourceFrom, const int resourceTo );
+    bool sendResourceGift( Kingdom & sender, int recipients, const Funds & perRecipient );
 }

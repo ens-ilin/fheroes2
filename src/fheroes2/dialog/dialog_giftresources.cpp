@@ -40,6 +40,7 @@
 #include "math_base.h"
 #include "players.h"
 #include "resource.h"
+#include "resource_trading.h"
 #include "screen.h"
 #include "settings.h"
 #include "tools.h"
@@ -48,7 +49,6 @@
 #include "ui_dialog.h"
 #include "ui_text.h"
 #include "ui_window.h"
-#include "world.h"
 
 namespace
 {
@@ -182,7 +182,7 @@ struct ResourceBar
         return GetIndexClickRects( positions );
     }
 
-    bool QueueEventProcessing( Funds & funds, uint32_t mul )
+    bool QueueEventProcessing( const Funds & treasury, const uint32_t recipients )
     {
         const int32_t index = GetIndexClick();
 
@@ -190,10 +190,11 @@ struct ResourceBar
             int rs = Resource::getResourceTypeFromIconIndex( index );
             uint32_t step = rs == Resource::GOLD ? 100 : 1;
 
-            int32_t cur = resource.Get( rs );
+            const int32_t cur = resource.Get( rs );
             int32_t sel = cur;
-            uint32_t max = mul > 1 ? ( funds.Get( rs ) + resource.Get( rs ) ) / mul : funds.Get( rs ) + resource.Get( rs );
-            if ( 0 == mul ) {
+            // The editable amount is per recipient. The balance shown above already excludes all planned gifts.
+            const int32_t max = recipients ? treasury.Get( rs ) / static_cast<int32_t>( recipients ) : 0;
+            if ( 0 == recipients ) {
                 fheroes2::showMessage( fheroes2::Text( "", {} ), fheroes2::Text( _( "First select recipients!" ), fheroes2::FontType::normalWhite() ), Dialog::OK );
             }
             else if ( 0 == max ) {
@@ -206,15 +207,8 @@ struct ResourceBar
                 StringReplace( msg, "%{resource}", Resource::String( rs ) );
 
                 if ( Dialog::SelectCount( msg, 0, max, sel, step ) && cur != sel ) {
-                    int32_t * from = funds.GetPtr( rs );
-                    int32_t * to = resource.GetPtr( rs );
-
-                    if ( from && to ) {
-                        int32_t count = sel - cur;
-
-                        *from -= mul > 1 ? count * mul : count;
-                        *to += count;
-
+                    if ( int32_t * to = resource.GetPtr( rs ) ) {
+                        *to = sel;
                         return true;
                     }
                 }
@@ -287,27 +281,19 @@ void Dialog::MakeGiftResource( Kingdom & kingdom )
         result = btnGroup.processEvents();
 
         if ( selector.QueueEventProcessing() ) {
-            uint32_t new_count = Color::Count( selector.recipients );
-
-            if ( 0 == new_count || 0 == funds2.GetValidItemsCount() )
-                btnGroup.button( 0 ).disable();
-            else
-                btnGroup.button( 0 ).enable();
-
-            if ( count != new_count ) {
-                funds1 = kingdom.GetFunds();
-                funds2.Reset();
-                info1.Redraw();
-                info2.Redraw();
-                count = new_count;
-            }
-
+            count = Color::Count( selector.recipients );
+            funds1 = kingdom.GetFunds();
+            funds2.Reset();
+            info1.Redraw();
+            info2.Redraw();
+            btnGroup.button( 0 ).disable();
             btnGroup.draw();
             selector.Redraw();
             display.render();
         }
-        else if ( info2.QueueEventProcessing( funds1, count ) ) {
-            if ( 0 == Color::Count( selector.recipients ) || 0 == funds2.GetValidItemsCount() )
+        else if ( info2.QueueEventProcessing( kingdom.GetFunds(), count ) ) {
+            funds1 = kingdom.GetFunds() - funds2 * count;
+            if ( count == 0 || funds2.GetValidItemsCount() == 0 )
                 btnGroup.button( 0 ).disable();
             else
                 btnGroup.button( 0 ).enable();
@@ -319,23 +305,7 @@ void Dialog::MakeGiftResource( Kingdom & kingdom )
         }
     }
 
-    if ( Dialog::OK == result ) {
-        EventDate event;
-
-        event.resource = funds2;
-        event.isApplicableForAIPlayers = true;
-        event.firstOccurrenceDay = world.CountDay() + 1;
-        event.repeatPeriodInDays = 0;
-        event.colors = selector.recipients;
-        event.message = _( "Gift from %{name}" );
-        const Player * player = Players::Get( kingdom.GetColor() );
-        if ( player )
-            StringReplace( event.message, "%{name}", player->GetName() );
-
-        world.AddEventDate( event );
-
-        if ( 1 < count )
-            funds2 *= count;
-        kingdom.OddFundsResource( funds2 );
+    if ( result == Dialog::OK ) {
+        fheroes2::sendResourceGift( kingdom, selector.recipients, funds2 );
     }
 }

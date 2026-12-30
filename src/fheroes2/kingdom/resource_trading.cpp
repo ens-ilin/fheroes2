@@ -24,7 +24,14 @@
 #include <cassert>
 #include <cstddef>
 
+#include "color.h"
+#include "kingdom.h"
+#include "players.h"
 #include "resource.h"
+#include "settings.h"
+#include "tools.h"
+#include "translations.h"
+#include "world.h"
 
 namespace
 {
@@ -58,6 +65,35 @@ namespace
 
 namespace fheroes2
 {
+    bool sendResourceGift( Kingdom & sender, const int recipients, const Funds & perRecipient )
+    {
+        const int eligible = Settings::Get().GetPlayers().GetActualColors() & ~sender.GetColor();
+        if ( !recipients || ( recipients & ~eligible ) || perRecipient.GetValidItemsCount() == 0 || !( perRecipient >= Funds{} ) ) {
+            return false;
+        }
+
+        const uint32_t count = Color::Count( recipients );
+        if ( sender.GetFunds() / static_cast<int32_t>( count ) < perRecipient ) {
+            return false;
+        }
+
+        EventDate event;
+        event.resource = perRecipient;
+        event.isApplicableForAIPlayers = true;
+        event.firstOccurrenceDay = world.CountDay() + 1;
+        event.repeatPeriodInDays = 0;
+        event.colors = recipients;
+        event.message = _( "Gift from %{name}" );
+        const Player * player = Players::Get( sender.GetColor() );
+        if ( player == nullptr ) {
+            return false;
+        }
+        StringReplace( event.message, "%{name}", player->GetName() );
+        world.AddEventDate( event );
+        sender.OddFundsResource( perRecipient * count );
+        return true;
+    }
+
     uint32_t getTradeCost( uint32_t marketplaceCount, const int resourceFrom, const int resourceTo )
     {
         if ( marketplaceCount == 0 ) {
