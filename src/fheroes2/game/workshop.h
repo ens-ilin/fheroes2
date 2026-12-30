@@ -18,13 +18,47 @@
 #include "dialog.h"
 #include "icn.h"
 #include "image_tool.h"
+#include "monster.h"
 #include "skill.h"
+#include "tools.h"
+#include "translations.h"
 #include "ui_dialog.h"
 #include "ui_text.h"
 #include <fstream>
 #include <chrono>
 #include <SDL_stdinc.h>
 size_t workshopAudioCheck();
+// Report the same names, prices and weekly growth as the well and recruitment dialogs.
+static bool workshopRecruitmentReport( std::ostream & log )
+{
+    std::ofstream report( "../Workshop/recruitment.tsv" );
+    report << "id\trace\ttier\tname\tplural\tweek\tbase\twell\tboth\tgold\twood\tmercury\tore\tsulfur\tcrystal\tgems\ttitleWidth\tgrowthWidth\n";
+    int checked = 0;
+    for ( int id = Monster::PEASANT; id <= Monster::WATER_ELEMENT; ++id ) {
+        const Monster unit( id );
+        const Funds cost = unit.GetCost();
+        const bool town = id <= Monster::BONE_DRAGON;
+        const uint32_t base = unit.GetGrown();
+        const uint32_t well = town ? base + Castle::GetGrownWell() : 0;
+        const uint32_t both = town && unit.GetDwelling() == DWELLING_MONSTER1 ? well + Castle::GetGrownWel2() : 0;
+        std::string title = _( "Recruit %{name}" );
+        StringReplace( title, "%{name}", unit.GetMultiName() );
+        std::string growth = _( "well|+%{count} per week" );
+        StringReplace( growth, "%{count}", both ? both : well );
+        const std::string key = std::string( "weekMonster|" ) + fheroes2::getMonsterData( id ).generalStats.name;
+        const int32_t titleWidth = fheroes2::Text( title, fheroes2::FontType::normalYellow() ).width();
+        const int32_t growthWidth = town ? fheroes2::Text( growth, fheroes2::FontType::smallWhite() ).width() : 0;
+        report << id << '\t' << unit.GetRace() << '\t' << unit.GetMonsterLevel() << '\t' << unit.GetName() << '\t' << unit.GetMultiName() << '\t'
+               << ( town ? _( key ) : "" ) << '\t' << base << '\t' << well << '\t' << both << '\t' << cost.gold << '\t' << cost.wood << '\t'
+               << cost.mercury << '\t' << cost.ore << '\t' << cost.sulfur << '\t' << cost.crystal << '\t' << cost.gems << '\t' << titleWidth << '\t'
+               << growthWidth << '\n';
+        ++checked;
+    }
+    log << "recruitment entries " << checked << std::endl;
+    report.close();
+    return checked == 66 && report.good();
+}
+
 // Use the full set of faction buildings, including upgrades and the expansion shrine.
 static bool workshopBuildingReport( std::ostream & log )
 {
@@ -201,6 +235,9 @@ static int workshopCheck(Settings & conf)
         }
         if ( !workshopBuildingReport( log ) ) {
             return 24;
+        }
+        if ( !workshopRecruitmentReport( log ) ) {
+            return 25;
         }
     }
     log << "PASS" << std::endl;

@@ -78,7 +78,7 @@ def compile_and_test(local, dest, revision, temp):
             target.parent.mkdir(exist_ok=True,parents=True)
             shutil.copyfile(f,target)
         shutil.copyfile(tools/'result.txt',dest/'engine-test.txt')
-        for name in ('skills.tsv','buildings.tsv'):
+        for name in ('skills.tsv','buildings.tsv','recruitment.tsv'):
             (dest/name).write_text((tools/name).read_text('cp1251'),encoding='utf8')
         shutil.copyfile(tools/'skills.bmp',dest/'skills.bmp')
         for d in ('ru-640x480','ru-1280x720','ru-1920x1080','en-640x480'):
