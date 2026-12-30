@@ -651,5 +651,5 @@ std::string Dialog::getTradeRatio( const int from, const int to, const uint32_t 
 
 uint32_t GetTradeCosts( const Kingdom & kingdom, int rs_from, int rs_to, bool tradingPost )
 {
-    return fheroes2::getTradeCost( ( tradingPost ? 3 : kingdom.GetCountMarketplace() ), rs_from, rs_to );
+    return fheroes2::getTradeCost( tradingPost ? fheroes2::tradingPostMarketplaces : kingdom.GetCountMarketplace(), rs_from, rs_to );
 }

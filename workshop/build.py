@@ -78,7 +78,7 @@ def compile_and_test(local, dest, revision, temp):
             target.parent.mkdir(exist_ok=True,parents=True)
             shutil.copyfile(f,target)
         shutil.copyfile(tools/'result.txt',dest/'engine-test.txt')
-        for name in ('skills.tsv','buildings.tsv','recruitment.tsv','spells.tsv'):
+        for name in ('skills.tsv','buildings.tsv','recruitment.tsv','spells.tsv','market.tsv'):
             (dest/name).write_text((tools/name).read_text('cp1251'),encoding='utf8')
         shutil.copyfile(tools/'skills.bmp',dest/'skills.bmp')
         shutil.copyfile(tools/'spells.bmp',dest/'spells.bmp')

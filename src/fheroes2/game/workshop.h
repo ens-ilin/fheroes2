@@ -21,6 +21,8 @@
 #include "monster.h"
 #include "mageguild.h"
 #include "payment.h"
+#include "players.h"
+#include "resource_trading.h"
 #include "spell_info.h"
 #include "skill.h"
 #include "tools.h"
@@ -31,6 +33,79 @@
 #include <chrono>
 #include <SDL_stdinc.h>
 size_t workshopAudioCheck();
+
+static bool workshopMarketReport( std::ostream & log )
+{
+    std::ofstream report( "../Workshop/market.tsv" );
+    report << "markets\tfromId\ttoId\tfrom\tto\tpay\treceive\tratio\twidth\trows\toffer\n";
+    int checked = 0;
+    for ( uint32_t markets = 1; markets <= 9; ++markets ) {
+        for ( uint32_t i = 0; i < 7; ++i ) {
+            const int from = Resource::getResourceTypeFromIconIndex( i );
+            if ( fheroes2::getTradeCost( markets, from, from ) || fheroes2::getTradeCost( markets, from, Resource::UNKNOWN ) ) {
+                return false;
+            }
+            for ( uint32_t j = 0; j < 7; ++j ) {
+                if ( i == j ) {
+                    continue;
+                }
+                const int to = Resource::getResourceTypeFromIconIndex( j );
+                const uint32_t rate = fheroes2::getTradeCost( markets, from, to );
+                const uint32_t pay = to == Resource::GOLD ? 1 : rate;
+                const uint32_t receive = to == Resource::GOLD ? rate : 1;
+                const std::string ratio = Dialog::getTradeRatio( from, to, rate );
+                std::string offer = Dialog::getTradeOffer( from, to, rate );
+                const int32_t width = fheroes2::Text( ratio, fheroes2::FontType::smallWhite() ).width();
+                const int32_t rows = fheroes2::Text( offer, fheroes2::FontType::normalWhite() ).rows( BOXAREA_WIDTH );
+                if ( rate == 0 || ratio != std::to_string( pay ) + ":" + std::to_string( receive ) || offer.find( "%{" ) != std::string::npos
+                     || ( markets == 9 && rate != fheroes2::getTradeCost( 10, from, to ) ) ) {
+                    return false;
+                }
+                for ( char & ch : offer ) {
+                    if ( ch == '\n' ) {
+                        ch = ' ';
+                    }
+                }
+                report << markets << '\t' << i << '\t' << j << '\t' << Resource::String( from ) << '\t' << Resource::String( to ) << '\t'
+                       << pay << '\t' << receive << '\t' << ratio << '\t' << width << '\t' << rows << '\t' << offer << '\n';
+                ++checked;
+            }
+        }
+    }
+    report.close();
+    log << "market rates " << checked << ", trading post equivalent " << fheroes2::tradingPostMarketplaces << std::endl;
+    return checked == 378 && report.good() && fheroes2::tradingPostMarketplaces == 3;
+}
+
+// This advances only the temporary test scenario, after its normal save/load checks.
+static bool workshopGiftTest( std::ostream & log )
+{
+    Kingdom & sender = world.GetKingdom( 1 );
+    Kingdom & recipient = world.GetKingdom( 2 );
+    const Funds initial = sender.GetFunds();
+    const Funds gift( Resource::GOLD, 100 );
+    if ( fheroes2::sendResourceGift( sender, 0, gift ) || fheroes2::sendResourceGift( sender, 1, gift )
+         || fheroes2::sendResourceGift( sender, 2, {} ) || fheroes2::sendResourceGift( sender, 2, initial + gift ) || !( sender.GetFunds() == initial ) ) {
+        return false;
+    }
+    const auto today = world.GetEventsDate( 2 ).size();
+    if ( !fheroes2::sendResourceGift( sender, 2, gift ) || !( sender.GetFunds() == initial - gift ) || world.GetEventsDate( 2 ).size() != today ) {
+        return false;
+    }
+    world.NewDay();
+    const Funds expected = recipient.GetFunds() + recipient.GetIncome() + gift;
+    bool delivered = false;
+    recipient.ActionNewDayResourceUpdate( [&]( const EventDate & event, const Funds & amount ) {
+        delivered = event.colors == 2 && event.repeatPeriodInDays == 0 && amount == gift && event.message.find( "%{" ) == std::string::npos
+                    && event.message.find( Players::Get( 1 )->GetName() ) != std::string::npos;
+    } );
+    if ( !delivered || !( recipient.GetFunds() == expected ) ) {
+        return false;
+    }
+    world.NewDay();
+    log << "gift 100 gold debited immediately, delivered next day, no repeat" << std::endl;
+    return world.GetEventsDate( 2 ).empty();
+}
 
 // Run after the save/load test. Only the disposable computer player's treasury is used.
 static bool workshopGuildReport( std::ostream & log )
@@ -354,6 +429,12 @@ static int workshopCheck(Settings & conf)
         }
         if ( !workshopGuildReport( log ) ) {
             return 26;
+        }
+        if ( !workshopMarketReport( log ) ) {
+            return 27;
+        }
+        if ( !workshopGiftTest( log ) ) {
+            return 28;
         }
     }
     log << "PASS" << std::endl;

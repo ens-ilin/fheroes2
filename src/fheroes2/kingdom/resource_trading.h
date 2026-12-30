@@ -27,6 +27,7 @@ class Kingdom;
 
 namespace fheroes2
 {
+    constexpr uint32_t tradingPostMarketplaces = 3;
     uint32_t getTradeCost( uint32_t marketplaceCount, const int resourceFrom, const int resourceTo );
     bool sendResourceGift( Kingdom & sender, int recipients, const Funds & perRecipient );
 }
