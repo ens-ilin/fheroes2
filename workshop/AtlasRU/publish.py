@@ -22,7 +22,7 @@ if (out/'Buildings.csv').is_file():
                 rows=list(csv.reader(f,delimiter=';'))
             assert len(rows)==66 and all(len(r)==6 for r in rows)
             data['Spells']=rows
-            for name,count,width in [('Market',42,11),('Rankings',14,4)]:
+            for name,count,width in [('Market',42,11),('Rankings',14,4),('Tavern',6,4)]:
                 path=out/(name+'.csv')
                 if not path.is_file():
                     break
@@ -80,6 +80,10 @@ screens.update({'../TextRU/thieves-02/'+k+'.png':v for k,v in {
     'dark/main':'Гильдия воров · тёмное оформление'}.items()})
 screens['../TextRU/thieves-02/ranking-six.bmp']='Шесть цветов · тест флагов'
 screens['../TextRU/thieves-02/ranking-5.bmp']='Все сведения · тест движка'
+screens.update({'../TextRU/tavern-01/'+k+'.png':v for k,v in {
+    'main':'Слух недели','story':'У очага','dice':'До семи','rules':'Правила игры',
+    'confirm':'Взнос за партию','playing':'Бросок кости','roll2':'Победа и намёк','dark/next-result':'Поражение',
+    'dark/main':'Таверна · тёмное оформление'}.items()})
 skills=out/'Навыки.html'
 page=page.replace('<!--SKILLS-->', '<p><a style="color:#abd9ca" href="Навыки.html">Все 14 навыков героя на трёх уровнях →</a></p>' if skills.is_file() else '')
 page=page.replace('/*READER*/',(out/'reader.js').read_text('utf8')).replace('/*SCREENS*/',json.dumps({k:v for k,v in screens.items() if (out/k).is_file()},ensure_ascii=False))
