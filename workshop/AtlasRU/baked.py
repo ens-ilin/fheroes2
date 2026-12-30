@@ -95,6 +95,8 @@ add('TOWNWIND',3,'Cost per troop')
 pairs('TOWNWIND',9,'MAX')
 pairs('TOWNWIND',20,'RECRUIT')
 add('CASLWIND',0,'EXIT')
+group='Книга заклинаний'
+add('BOOK',5,'EXIT',kind='закладка',priority='готово · слой RU')
 assert len(set(tuple(r[:2]) for r in table))==len(table)
 write('Baked.csv',table)
 print(len(table)-1,len(set(r[0] for r in table[1:])))

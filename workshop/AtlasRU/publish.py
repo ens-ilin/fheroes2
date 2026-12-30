@@ -60,9 +60,9 @@ screens.update({'../TextRU/castle-04/'+k+'.png':v for k,v in {
 screens.update({'../TextRU/well-01/'+k+'.png':v for k,v in {
     'end':'Новый месяц','growth':'Колодец','all':'Общий наём','full':'Наём отряда',
     'downgrade':'Выбор базового существа','max-tip':'Порядок найма'}.items()})
-screens.update({'../TextRU/guild-02/'+k+'.png':v for k,v in {
+screens.update({'../TextRU/guild-03/'+k+'.png':v for k,v in {
     'guild':'Гильдия магов','dispel-all':'Снять все чары','steel':'Стальная кожа',
-    'with-book':'Гильдия с героем','book':'Книга заклинаний','mana':'Запас магии'}.items()})
+    'with-book':'Гильдия с героем','book':'Книга заклинаний','mana':'Запас магии','haunt':'Охрана шахты'}.items()})
 skills=out/'Навыки.html'
 page=page.replace('<!--SKILLS-->', '<p><a style="color:#abd9ca" href="Навыки.html">Все 14 навыков героя на трёх уровнях →</a></p>' if skills.is_file() else '')
 page=page.replace('/*READER*/',(out/'reader.js').read_text('utf8')).replace('/*SCREENS*/',json.dumps({k:v for k,v in screens.items() if (out/k).is_file()},ensure_ascii=False))

@@ -43,6 +43,7 @@
 #include "tools.h"
 #include "translations.h"
 #include "ui_dialog.h"
+#include "ui_language.h"
 #include "ui_text.h"
 
 namespace
@@ -117,6 +118,49 @@ namespace
         }
     }
 
+    void drawCloseBookmark( const fheroes2::Sprite & ribbon, fheroes2::Image & output )
+    {
+        fheroes2::Blit( ribbon, output, bookmarkCloseOffset.x, bookmarkCloseOffset.y );
+        if ( fheroes2::getCurrentLanguage() != fheroes2::SupportedLanguage::Russian || ribbon.width() != 28 || ribbon.height() != 64 ) {
+            return;
+        }
+
+        const std::string label = _( "EXIT" );
+        if ( label.size() != 5 ) {
+            return;
+        }
+
+        // BOOK frame 5 has EXIT painted into the gold ribbon. Sample the plain fabric on either side.
+        fheroes2::Image strip( 11, 42 );
+        for ( int32_t x = 0; x < strip.width(); ++x ) {
+            const int32_t sourceX = x < 5 ? 10 - x % 3 : 21 + x % 3;
+            fheroes2::Copy( ribbon, sourceX, 3, strip, x, 0, 1, strip.height() );
+        }
+        const uint8_t ink = fheroes2::GetColorId( 42, 21, 0 );
+        const uint8_t light = fheroes2::GetColorId( 255, 207, 87 );
+        int32_t y = 0;
+        for ( const char ch : label ) {
+            const fheroes2::Sprite & letter = fheroes2::AGG::getChar( static_cast<uint8_t>( ch ), fheroes2::FontType::smallWhite() );
+            const fheroes2::Rect roi = fheroes2::GetActiveROI( letter );
+            if ( roi.width <= 0 || roi.width > strip.width() || roi.height <= 0 || y + roi.height > strip.height() ) {
+                return;
+            }
+            const int32_t left = ( strip.width() - roi.width ) / 2;
+            for ( int32_t row = 0; row < roi.height; ++row ) {
+                for ( int32_t col = 0; col < roi.width; ++col ) {
+                    if ( letter.transform()[( roi.y + row ) * letter.width() + roi.x + col] == 0 ) {
+                        fheroes2::SetPixel( strip, left + col, y + row, ink );
+                        if ( y + row + 1 < strip.height() ) {
+                            fheroes2::SetPixel( strip, left + col, y + row + 1, light );
+                        }
+                    }
+                }
+            }
+            y += roi.height + 1;
+        }
+        fheroes2::Blit( strip, output, bookmarkCloseOffset.x + 11, bookmarkCloseOffset.y + 3 );
+    }
+
     void SpellBookRedrawManaPoints( const fheroes2::Point & dst, uint32_t manaPoints, fheroes2::Image & output )
     {
         fheroes2::Point tp( dst.x + 11, dst.y + 11 );
@@ -160,7 +204,7 @@ namespace
         if ( displayableSpells != SpellBook::Filter::ADVN )
             fheroes2::Blit( bookmark_cmbt, output, bookmarkCombatoOffset.x, bookmarkCombatoOffset.y );
 
-        fheroes2::Blit( bookmark_clos, output, bookmarkCloseOffset.x, bookmarkCloseOffset.y );
+        drawCloseBookmark( bookmark_clos, output );
 
         SpellBookRedrawManaPoints( bookmarkInfoOffset, manaPoints, output );
 
