@@ -7,6 +7,11 @@ for name in 'Review Menu Buttons Tips Baked ICN Frames'.split():
         rows=list(csv.reader(f,delimiter=';'))
     assert all(len(r)==len(rows[0]) for r in rows),name
     data[name]=rows
+if (out/'Buildings.csv').is_file():
+    with (out/'Buildings.csv').open(encoding='utf-8-sig',newline='') as f:
+        rows=list(csv.reader(f,delimiter=';'))
+    assert len(rows)==172 and all(len(r)==5 for r in rows)
+    data['Buildings']=rows
 assert sum(int(r[1]) for r in data['ICN'][1:])==len(data['Frames'])-1
 assert all(r[1] for r in data['Buttons'][1:])
 page=(out/'template.html').read_text('utf8').replace('/*DATA*/',json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c'))
@@ -37,6 +42,11 @@ screens.update({'../TextRU/kingdom-02/'+k+'.png':v for k,v in {
 screens.update({'../TextRU/hero-02/'+k+'.png':v for k,v in {
     'hero':'Окно героя','mana':'Очки магии','spread':'Разомкнутый строй',
     'scouting':'Разведка','mysticism':'Мистицизм','redistribute':'Разделение отряда'}.items()})
+screens.update({'../TextRU/castle-03/'+k+'.png':v for k,v in {
+    'spread':'Строй гарнизона','move':'Отряды гарнизона','requires':'Условия постройки',
+    'hero-offer':'Наём героя'}.items()})
+screens.update({'../TextRU/castle-04/'+k+'.png':v for k,v in {
+    'second':'Окно замка','castle2':'Башни и ров'}.items()})
 skills=out/'Навыки.html'
 page=page.replace('<!--SKILLS-->', '<p><a style="color:#abd9ca" href="Навыки.html">Все 14 навыков героя на трёх уровнях →</a></p>' if skills.is_file() else '')
 page=page.replace('/*READER*/',(out/'reader.js').read_text('utf8')).replace('/*SCREENS*/',json.dumps({k:v for k,v in screens.items() if (out/k).is_file()},ensure_ascii=False))

@@ -24,14 +24,15 @@ function $fileListener(){
  readFrame=openAGG(new Uint8Array(await file.arrayBuffer()));$('status').textContent=' Архив открыт';render()}
  catch(err){readFrame=null;$('status').textContent=err.message;render()}
  }}
-const data=/*DATA*/,names=['Очередь','Меню','Кнопки','Подсказки','На рисунках','Ресурсы','Кадры'],notes=[
+const data=/*DATA*/,names=['Очередь','Меню','Кнопки','Подсказки','На рисунках','Ресурсы','Кадры','Постройки'],notes=[
 'Сначала показаны следующие проверки. В конце списка отмечены выполненные работы.',
 'Для крупных кнопок используется основа BTNCOM с двумя кадрами 132×62. Поле текста меньше. Выбор кампаний зависит от установленных данных.',
 'Вхождения строковых ключей в agg_image.cpp и их переводы из ru.mo. Один ключ может использоваться в нескольких оформлениях. В колонке «по коду» размеры нужно уточнить по месту вызова.',
-'Главное меню, новая игра, загрузка, настройки, карта приключений и обзор королевства. В столбце «Заголовок в мастерской» учтены замены для загрузки игры и маяков. Строки указаны по исходной версии.',
+'Главное меню, новая игра, загрузка, настройки, карта приключений, обзор королевства, герои и замки. В столбце «Заголовок в мастерской» учтены замены для загрузки игры и маяков. Строки указаны по исходной версии.',
 'Надписи, замеченные при осмотре графики до обработки движком. Одна строка может описывать несколько слов или пару кадров. Нажмите имя файла для перехода к кадрам. Указатель пока неполный.',
 'Все ICN из установленного архива. Нажмите имя, чтобы открыть его кадры. Пометка «кнопки» основана на имени BTN. Наличие текста нужно проверять отдельно.',
-'Размеры и смещения из заголовков ICN. У одного ресурса могут быть кадры нескольких кнопок, анимаций или объектов.'];
+'Размеры и смещения из заголовков ICN. У одного ресурса могут быть кадры нескольких кнопок, анимаций или объектов.',
+'Для каждой фракции приведены названия и описания построек из движка. Введите название фракции или здания. Ширина измерена малым игровым шрифтом.'];
 const $=id=>document.getElementById(id),keys=Object.keys(data),q=$('query'),size=60;
 let current=0,start=0;
 function node(type,str){const el=document.createElement(type);el.textContent=str;return el}
@@ -41,7 +42,7 @@ Array.from($('tabs').children).forEach((el,k)=>el.setAttribute('aria-pressed',St
 function render(){
 const list=data[keys[current]],parts=q.value.toLowerCase().trim().split(/\s+/),rows=list.slice(1).filter(r=>parts.every(part=>r.join(' ').toLowerCase().includes(part)));
 $('prev').disabled=start===0;$('next').disabled=start+size>=rows.length;$('total').textContent=rows.length?(start+1)+'–'+Math.min(start+size,rows.length)+' из '+rows.length:'Совпадений нет';
-$('reader').hidden=current<4;
+$('reader').hidden=current<4||current>6;
 const visual=readFrame&&current===6;
 const tr=node('tr','');if(visual)tr.append(node('th','Просмотр'));for(const h of list[0])tr.append(node('th',h));$('head').replaceChildren(tr);$('body').replaceChildren();
 for(const row of rows.slice(start,start+size)){const t=node('tr','');
@@ -50,5 +51,5 @@ row.forEach((v,j)=>{const cell=node('td',v);if((current===4||current===5)&&j===0
 }
 keys.forEach((k,i)=>{const btn=node('button',names[i]+' · '+(data[k].length-1));btn.onclick=()=>choose(i);$('tabs').append(btn)});
 for(const [path,label] of Object.entries(/*SCREENS*/)){const btn=node('button',label);btn.onclick=()=>{const img=$('photo'),show=img.getAttribute('src')!==path||img.style.display==='none';img.src=path;img.alt=label;img.style.display=show?'block':'none'};$('screens').append(btn)}
-q.oninput=()=>{start=0;render()};$('prev').onclick=()=>{start-=size;render()};$('next').onclick=()=>{start+=size;render()};choose(0);
+q.oninput=()=>{start=0;render()};$('prev').onclick=()=>{start-=size;render()};$('next').onclick=()=>{start+=size;render()};choose(location.hash==='#buildings'&&data.Buildings?keys.indexOf('Buildings'):0);
 </script></html>

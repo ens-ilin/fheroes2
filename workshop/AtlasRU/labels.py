@@ -29,12 +29,22 @@ assert len(labels)-1==s.count('gettext_noop(')-s.count('gettext_noop( text )')
 write('Buttons.csv',labels)
 dialogs=[['Источник','Строка','Заголовок EN','Заголовок RU','Текст EN','Текст RU']]
 for file in ['game_newgame','game_loadgame','game_mainmenu','dialog_game_settings','dialog_graphics_settings','dialog_audio',
-             'interface_buttons','dialog_system_options','dialog_interface_settings','dialog_adventure','kingdom_overview','heroes_dialog']:
+             'interface_buttons','dialog_system_options','dialog_interface_settings','dialog_adventure','kingdom_overview','heroes_dialog','castle_dialog','castle_town']:
     v=source(file)
-    for m in re.finditer(r'showStandardTextMessage\(\s*_\(\s*(".*?")\s*\),\s*_\(\s*(".*?")\s*\)',v,re.S):
+    literal=r'((?:"(?:\\.|[^"\\])*"\s*)+)'
+    pattern=r'showStandardTextMessage\(\s*_\(\s*'+literal+r'\),\s*_\(\s*'+literal+r'\)'
+    for m in re.finditer(pattern,v):
         if len(m[1])>120 or ');' in m[2]:continue
         h,t=[ast.literal_eval(' '.join(re.findall(r'"(?:\\.|[^"\\])*"',x))) for x in m.groups()]
         dialogs.append([file+'.cpp',v.count('\n',0,m.start())+1,plain(h),ru(h),plain(t),ru(t)])
+# Garrison descriptions are stored in local variables before the popup call.
+v=source('castle_town')
+for mode in ('Spread','Grouped'):
+    h=mode+' Formation'
+    key='description'+mode+'ArmyFormat'
+    t=ast.literal_eval(re.search(key+r'\(\s*_\(\s*(".*?")\s*\)',v)[1])
+    line=v.count('\n',0,v.index('"'+h+'"'))+1
+    dialogs.append(['castle_town.cpp',line,h,ru(h),t,ru(t)])
 # The language and resolution selectors build the heading and message separately.
 for file in ['dialog_language_selection','dialog_resolution']:
     v=source(file)
