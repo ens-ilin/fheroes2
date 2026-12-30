@@ -25,6 +25,17 @@ for k,v in model['text'].items():
     new=v.encode('cp1251')
     assert new and b'\0' not in new and b'\0' not in pairs[key] and marks(new)==marks(pairs[key]),k
     pairs[key]=new
+# GNU MO stores both English forms in one key, with the three Russian forms in one value.
+plurals=model.get('pluralText',{})
+plural_keys={k.split(b'\0',1)[0].decode('ascii'):k for k in pairs if b'\0' in k}
+for singular,forms in plurals.items():
+    key=plural_keys[singular]
+    previous=pairs[key].split(b'\0')
+    assert isinstance(forms,list) and len(forms)==len(previous)==3,singular
+    encoded=[form.encode('cp1251') for form in forms]
+    for old,new in zip(previous,encoded):
+        assert new and b'\0' not in new and marks(new)==marks(old),singular
+    pairs[key]=b'\0'.join(encoded)
 extra=model.get('newText',{})
 for k,v in extra.items():
     key=k.encode('ascii')
@@ -44,6 +55,10 @@ for seq in (pairs.keys(),pairs.values()):
 raw=head+tables+data
 local=gettext.GNUTranslations(io.BytesIO(raw))
 assert all(local.gettext(k)==v for k,v in model['text'].items())
+for singular,forms in plurals.items():
+    plural=plural_keys[singular].split(b'\0')[1].decode('ascii')
+    for count,index in [(1,0),(2,1),(5,2),(11,2),(21,0),(24,1)]:
+        assert local.ngettext(singular,plural,count)==forms[index],(singular,count)
 assert all(local.gettext(k)==v for k,v in extra.items())
 assert len(local._catalog)==len(gettext.GNUTranslations(io.BytesIO(b))._catalog)+len(extra)
 def c(s):
@@ -74,4 +89,4 @@ lines += ['event.message = '+c(model['event'])+';', 'event.firstOccurrenceDay = 
 (here/'scenario.inc').write_text('\n'.join(lines)+'\n',encoding='ascii')
 out.with_suffix('.mo.tmp').write_bytes(raw)
 out.with_suffix('.mo.tmp').replace(out)
-print('MO OK',n,'records,',len(local._catalog),'forms,',len(model['text']),'edits. Scenario ready.')
+print('MO OK',n,'records,',len(local._catalog),'forms,',len(model['text'])+sum(map(len,plurals.values())),'edits. Scenario ready.')
