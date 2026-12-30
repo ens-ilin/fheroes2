@@ -263,6 +263,9 @@ namespace fheroes2
         const Size _iconSize{ 34, 34 };
     };
 
+    int32_t secondarySkillNameWidth( const std::string & name, int32_t maxWidth );
+    void drawSecondarySkillName( int skill, const Rect & roi, int32_t y, Image & output, bool levelUp = false );
+
     class SecondarySkillDialogElement : public DialogElement
     {
     public:

@@ -33,7 +33,7 @@ static bool workshopSkillReport( Heroes & hero, std::ostream & log )
     fheroes2::Image sheet( 3 * dx, Skill::Secondary::ESTATES * dy );
     sheet.fill( 36 );
     std::ofstream report( "../Workshop/skills.tsv" );
-    report << "id\tlevel\ticonWidth\tnameWidth\tlevelWidth\ttextHeight\tname\trank\ttitle\tdescription\n";
+    report << "id\tlevel\ticonWidth\trawWidth\tnameWidth\tlevelWidth\ttextHeight\tname\trank\ttitle\tdescription\n";
     int checked = 0;
     for ( int id = Skill::Secondary::PATHFINDING; id <= Skill::Secondary::ESTATES; ++id ) {
         for ( int level = Skill::Level::BASIC; level <= Skill::Level::EXPERT; ++level ) {
@@ -50,6 +50,7 @@ static bool workshopSkillReport( Heroes & hero, std::ostream & log )
             }
             const int32_t width = fheroes2::AGG::GetICN( ICN::SECSKILL, skill.GetIndexSprite1() ).width();
             const int32_t nameWidth = fheroes2::Text( name, small ).width();
+            const int32_t displayWidth = fheroes2::secondarySkillNameWidth( name, width );
             const int32_t rankWidth = fheroes2::Text( rank, small ).width();
             const int32_t height = fheroes2::Text( title, fheroes2::FontType::normalYellow() ).height( BOXAREA_WIDTH )
                                    + fheroes2::Text( body, fheroes2::FontType::normalWhite() ).height( BOXAREA_WIDTH );
@@ -60,7 +61,7 @@ static bool workshopSkillReport( Heroes & hero, std::ostream & log )
                     ch = ' ';
                 }
             }
-            report << id << '\t' << level << '\t' << width << '\t' << nameWidth << '\t' << rankWidth << '\t' << height << '\t'
+            report << id << '\t' << level << '\t' << width << '\t' << nameWidth << '\t' << displayWidth << '\t' << rankWidth << '\t' << height << '\t'
                    << name << '\t' << rank << '\t' << title << '\t' << body << '\n';
             ++checked;
         }

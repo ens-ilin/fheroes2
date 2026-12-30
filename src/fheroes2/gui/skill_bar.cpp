@@ -351,14 +351,9 @@ void SecondarySkillsBar::RedrawItem( Skill::Secondary & skill, const fheroes2::R
         text.draw( pos.x + ( pos.width - text.width() ) - 3, pos.y + pos.height - 10, dstsf );
     }
     else {
-        fheroes2::Text text{ Skill::Secondary::String( skill.Skill() ), fheroes2::FontType::smallWhite() };
-        if ( text.width() > sprite.width() + 1 ) {
-            text.fitToOneRow( pos.width );
-        }
-        const int skillNamePaddingX = ( pos.width - text.width() ) / 2 - 1;
-        text.drawInRoi( pos.x + skillNamePaddingX, pos.y + 5, dstsf, pos );
+        fheroes2::drawSecondarySkillName( skill.Skill(), pos, pos.y + 5, dstsf );
 
-        text.set( Skill::Level::StringWithBonus( _hero, skill ), fheroes2::FontType::smallWhite() );
+        fheroes2::Text text{ Skill::Level::StringWithBonus( _hero, skill ), fheroes2::FontType::smallWhite() };
         if ( text.width() > sprite.width() + 1 ) {
             text.fitToOneRow( pos.width );
         }

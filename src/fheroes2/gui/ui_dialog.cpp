@@ -45,6 +45,7 @@
 #include "screen.h"
 #include "spell_info.h"
 #include "ui_button.h"
+#include "ui_language.h"
 #include "ui_text.h"
 
 class HeroBase;
@@ -682,6 +683,43 @@ namespace fheroes2
         }
     }
 
+    int32_t secondarySkillNameWidth( const std::string & name, const int32_t maxWidth )
+    {
+        const int32_t width = Text( name, FontType::smallWhite() ).width();
+        // Keep the original Russian glyphs. Remove at most one pixel per gap for a small overflow.
+        if ( width > maxWidth && getCurrentLanguage() == SupportedLanguage::Russian && width - maxWidth < static_cast<int32_t>( name.size() ) ) {
+            return maxWidth;
+        }
+        return width;
+    }
+
+    void drawSecondarySkillName( const int skill, const Rect & roi, const int32_t y, Image & output, const bool levelUp )
+    {
+        const std::string name = Skill::Secondary::String( skill );
+        const FontType font = FontType::smallWhite();
+        Text text( name, font );
+        const int32_t reduction = text.width() - secondarySkillNameWidth( name, roi.width );
+        if ( reduction > 0 ) {
+            const FontCharHandler chars( font );
+            int32_t x = roi.x;
+            const int32_t gaps = static_cast<int32_t>( name.size() ) - 1;
+            for ( int32_t i = 0; i <= gaps; ++i ) {
+                if ( name[i] != ' ' ) {
+                    const int32_t shift = ( i * reduction + gaps / 2 ) / gaps;
+                    Text( name.substr( i, 1 ), font ).drawInRoi( x - shift, y, output, roi );
+                }
+                x += chars.getWidth( static_cast<uint8_t>( name[i] ) );
+            }
+        }
+        else if ( levelUp ) {
+            text.draw( roi.x + ( roi.width - text.width() ) / 2, y, output );
+        }
+        else {
+            text.fitToOneRow( roi.width );
+            text.drawInRoi( roi.x + ( roi.width - text.width() ) / 2 - 1, y, output, roi );
+        }
+    }
+
     SecondarySkillDialogElement::SecondarySkillDialogElement( const Skill::Secondary & skill, const Heroes & hero )
         : _skill( skill )
         , _hero( hero )
@@ -699,9 +737,7 @@ namespace fheroes2
         const Rect icnRect( offset.x + ( background.width() - icn.width() ) / 2, offset.y + ( background.height() - icn.height() ) / 2, icn.width(), icn.height() );
         Copy( icn, 0, 0, output, icnRect );
 
-        Text skillName( Skill::Secondary::String( _skill.Skill() ), FontType::smallWhite() );
-        skillName.fitToOneRow( icnRect.width );
-        skillName.drawInRoi( offset.x + ( background.width() - skillName.width() ) / 2 - 1, offset.y + 8, output, icnRect );
+        drawSecondarySkillName( _skill.Skill(), icnRect, offset.y + 8, output );
 
         Text skillDescription( Skill::Level::StringWithBonus( _hero, _skill ), FontType::smallWhite() );
         skillDescription.fitToOneRow( icnRect.width );
