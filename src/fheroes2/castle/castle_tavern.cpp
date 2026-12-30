@@ -24,6 +24,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdint>
+#include <iterator>
 #include <memory>
 #include <random>
 #include <string>
@@ -201,7 +202,7 @@ namespace Tavern
     void visit( const Castle & castle )
     {
         using namespace fheroes2;
-        const CursorRestorer cursor( true, Cursor::POINTER );
+        const CursorRestorer cursor( true, ::Cursor::POINTER );
         Display & display = Display::instance();
         const bool evil = Settings::Get().isEvilInterfaceEnabled();
         StandardWindow window( width, height, true );
@@ -441,3 +442,5 @@ void Castle::OpenTavern() const
     fheroes2::showMessage( fheroes2::Text( GetStringBuilding( BUILD_TAVERN ), fheroes2::FontType::normalYellow() ), fheroes2::Text( "", {} ), Dialog::OK,
                            { &imageUI, &textBodyUI } );
 }
+
+#include "workshop_tavern.h"

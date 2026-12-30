@@ -34,6 +34,7 @@
 #include <SDL_stdinc.h>
 size_t workshopAudioCheck();
 bool workshopRankingsReport( std::ostream & log );
+bool workshopTavernReport( std::ostream & log );
 
 static bool workshopMarketReport( std::ostream & log )
 {
@@ -436,6 +437,9 @@ static int workshopCheck(Settings & conf)
         }
         if ( !workshopRankingsReport( log ) ) {
             return 29;
+        }
+        if ( !workshopTavernReport( log ) ) {
+            return 30;
         }
         if ( !workshopGiftTest( log ) ) {
             return 28;

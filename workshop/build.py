@@ -78,7 +78,7 @@ def compile_and_test(local, dest, revision, temp):
             target.parent.mkdir(exist_ok=True,parents=True)
             shutil.copyfile(f,target)
         shutil.copyfile(tools/'result.txt',dest/'engine-test.txt')
-        for name in ('skills.tsv','buildings.tsv','recruitment.tsv','spells.tsv','market.tsv','rankings.tsv'):
+        for name in ('skills.tsv','buildings.tsv','recruitment.tsv','spells.tsv','market.tsv','rankings.tsv','tavern.tsv'):
             (dest/name).write_text((tools/name).read_text('cp1251'),encoding='utf8')
         for suffix in ('1','2','3','4','5','6','six'):
             name = 'ranking-'+suffix+'.bmp'
