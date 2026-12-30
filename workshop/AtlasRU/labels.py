@@ -29,7 +29,7 @@ assert len(labels)-1==s.count('gettext_noop(')-s.count('gettext_noop( text )')
 write('Buttons.csv',labels)
 dialogs=[['Источник','Строка','Заголовок EN','Заголовок RU','Текст EN','Текст RU']]
 for file in ['game_newgame','game_loadgame','game_mainmenu','dialog_game_settings','dialog_graphics_settings','dialog_audio',
-             'interface_buttons','dialog_system_options','dialog_interface_settings','dialog_adventure','kingdom_overview']:
+             'interface_buttons','dialog_system_options','dialog_interface_settings','dialog_adventure','kingdom_overview','heroes_dialog']:
     v=source(file)
     for m in re.finditer(r'showStandardTextMessage\(\s*_\(\s*(".*?")\s*\),\s*_\(\s*(".*?")\s*\)',v,re.S):
         if len(m[1])>120 or ');' in m[2]:continue

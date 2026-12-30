@@ -34,6 +34,11 @@ screens.update({'../TextRU/commands-02/'+k+'.png':v for k,v in {
 screens.update({'../TextRU/kingdom-02/'+k+'.png':v for k,v in {
     'heroes':'Королевство · герои','towns':'Королевство · города и замки',
     'income':'Доход королевства','lighthouse':'Маяки'}.items()})
+screens.update({'../TextRU/hero-02/'+k+'.png':v for k,v in {
+    'hero':'Окно героя','mana':'Очки магии','spread':'Разомкнутый строй',
+    'scouting':'Разведка','mysticism':'Мистицизм','redistribute':'Разделение отряда'}.items()})
+skills=out/'Навыки.html'
+page=page.replace('<!--SKILLS-->', '<p><a style="color:#abd9ca" href="Навыки.html">Все 14 навыков героя на трёх уровнях →</a></p>' if skills.is_file() else '')
 page=page.replace('/*READER*/',(out/'reader.js').read_text('utf8')).replace('/*SCREENS*/',json.dumps({k:v for k,v in screens.items() if (out/k).is_file()},ensure_ascii=False))
 temp=out/'atlas.tmp'
 temp.write_text(page,'utf8')
