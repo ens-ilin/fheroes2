@@ -20,10 +20,11 @@ assert len(pairs)==n
 model=json.loads((here/'scenario.json').read_text('utf8'))
 def marks(x):
     return sorted(re.findall(rb'%\{[^}]+\}|%[sdifu]',x))
+# The base translation can omit variables, e.g. the building name. Match the engine's English template.
 for k,v in model['text'].items():
     key=k.encode('ascii')
     new=v.encode('cp1251')
-    assert new and b'\0' not in new and b'\0' not in pairs[key] and marks(new)==marks(pairs[key]),k
+    assert new and b'\0' not in new and b'\0' not in pairs[key] and marks(new)==marks(key),k
     pairs[key]=new
 # GNU MO stores both English forms in one key, with the three Russian forms in one value.
 plurals=model.get('pluralText',{})
