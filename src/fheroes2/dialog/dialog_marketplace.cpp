@@ -46,7 +46,9 @@
 #include "tools.h"
 #include "translations.h"
 #include "ui_button.h"
+#include "ui_dialog.h"
 #include "ui_kingdom.h"
+#include "ui_language.h"
 #include "ui_scrollbar.h"
 #include "ui_text.h"
 #include "ui_tool.h"
@@ -54,8 +56,27 @@
 
 void RedrawFromResource( const fheroes2::Point &, const Funds & );
 void RedrawToResource( const fheroes2::Point & pt, bool showcost, const Kingdom & kingdom, bool tradingPost, int from_resource = 0 );
-std::string GetStringTradeCosts( const Kingdom & kingdom, int rs_from, int rs_to, bool tradingPost );
 uint32_t GetTradeCosts( const Kingdom & kingdom, int rs_from, int rs_to, bool tradingPost );
+
+std::string Dialog::getTradeOffer( const int from, const int to, const uint32_t rate )
+{
+    const auto name = []( const int resource ) {
+        if ( fheroes2::getCurrentLanguage() == fheroes2::SupportedLanguage::Russian ) {
+            // After a unit of measure the merchant needs the genitive, unlike standalone resource labels.
+            static const char * const keys[] = { "market|Wood", "market|Mercury", "market|Ore", "market|Sulfur", "market|Crystal", "market|Gems", "market|Gold" };
+            return _( keys[Resource::getIconIcnIndex( resource )] );
+        }
+        return Resource::String( resource );
+    };
+    std::string message = to == Resource::GOLD ? _( "I can offer you %{count} for 1 unit of %{resfrom}." )
+                                               : _( "I can offer you 1 unit of %{resto} for %{count} units of %{resfrom}." );
+    StringReplace( message, "%{count}", rate );
+    StringReplace( message, "%{resfrom}", name( from ) );
+    if ( to != Resource::GOLD ) {
+        StringReplace( message, "%{resto}", name( to ) );
+    }
+    return message;
+}
 
 class TradeWindowGUI
 {
@@ -66,7 +87,6 @@ public:
         , tradpostIcnId( Settings::Get().isEvilInterfaceEnabled() ? ICN::TRADPOSE : ICN::TRADPOST )
         , textSell( fheroes2::Display::instance() )
         , textBuy( fheroes2::Display::instance() )
-        , _singlePlayer( false )
     {
         Settings & conf = Settings::Get();
 
@@ -107,7 +127,9 @@ public:
             }
         }
 
-        _singlePlayer = playerCount == 1;
+        if ( playerCount < 2 ) {
+            buttonGift.disable();
+        }
     }
 
     void RedrawInfoBuySell( uint32_t count_sell, uint32_t count_buy, uint32_t max_sell, uint32_t orig_buy );
@@ -129,29 +151,30 @@ private:
 
     fheroes2::MovableText textSell;
     fheroes2::MovableText textBuy;
-    bool _singlePlayer;
 };
 
 void TradeWindowGUI::ShowTradeArea( const Kingdom & kingdom, int resourceFrom, int resourceTo, uint32_t max_buy, uint32_t max_sell, uint32_t count_buy,
                                     uint32_t count_sell, const bool fromTradingPost, const bool firstExchange )
 {
     fheroes2::Display & display = fheroes2::Display::instance();
-    bool disable = kingdom.GetFunds().Get( resourceFrom ) <= 0;
+    const bool disable = kingdom.GetFunds().Get( resourceFrom ) <= 0;
+    textSell.hide();
+    textBuy.hide();
 
     if ( disable || resourceFrom == resourceTo || ( Resource::GOLD != resourceTo && 0 == max_buy ) ) {
         _scrollbar.hide();
         back.restore();
         fheroes2::Rect dst_rt( pos_rt.x, pos_rt.y + 30, pos_rt.width, 100 );
-        std::string message = firstExchange && ( resourceFrom == resourceTo || 0 == max_buy )
+        std::string message = firstExchange || resourceFrom != Resource::UNKNOWN
                                   ? _( "Please inspect our fine wares. If you feel like offering a trade, click on the items you wish to trade with and for." )
                                   : _( "You have received quite a bargain. I expect to make no profit on the deal. Can I interest you in any of my other wares?" );
 
+        if ( resourceFrom && resourceTo && fheroes2::getCurrentLanguage() == fheroes2::SupportedLanguage::Russian ) {
+            message = resourceFrom == resourceTo ? _( "market|Choose two different resources." ) : _( "market|Not enough resources for this trade." );
+        }
         const fheroes2::Text displayMessage( std::move( message ), fheroes2::FontType::normalWhite() );
         displayMessage.draw( dst_rt.x, dst_rt.y + 2, dst_rt.width, display );
 
-        if ( !_singlePlayer ) {
-            buttonGift.enable();
-        }
         buttonTrade.disable();
         buttonLeft.disable();
         buttonRight.disable();
@@ -176,20 +199,7 @@ void TradeWindowGUI::ShowTradeArea( const Kingdom & kingdom, int resourceFrom, i
         _scrollbar.setRange( 0, maximumValue );
 
         const uint32_t exchange_rate = GetTradeCosts( kingdom, resourceFrom, resourceTo, fromTradingPost );
-        std::string message;
-        if ( Resource::GOLD == resourceTo ) {
-            message = _( "I can offer you %{count} for 1 unit of %{resfrom}." );
-            StringReplace( message, "%{count}", exchange_rate );
-            StringReplace( message, "%{resfrom}", Resource::String( resourceFrom ) );
-        }
-        else {
-            message = _( "I can offer you 1 unit of %{resto} for %{count} units of %{resfrom}." );
-            StringReplace( message, "%{resto}", Resource::String( resourceTo ) );
-            StringReplace( message, "%{resfrom}", Resource::String( resourceFrom ) );
-            StringReplace( message, "%{count}", exchange_rate );
-        }
-
-        const fheroes2::Text displayMessage( std::move( message ), fheroes2::FontType::normalWhite() );
+        const fheroes2::Text displayMessage( Dialog::getTradeOffer( resourceFrom, resourceTo, exchange_rate ), fheroes2::FontType::normalWhite() );
         displayMessage.draw( pos_rt.x, pos_rt.y + 32, pos_rt.width, display );
 
         const fheroes2::Sprite & sprite_from = fheroes2::AGG::GetICN( ICN::RESOURCE, Resource::getIconIcnIndex( resourceFrom ) );
@@ -219,12 +229,9 @@ void TradeWindowGUI::ShowTradeArea( const Kingdom & kingdom, int resourceFrom, i
         dst_pt.y = pos_rt.y + 115;
         text.draw( dst_pt.x, dst_pt.y + 2, display );
 
-        buttonGift.enable();
-        buttonTrade.enable();
         buttonLeft.enable();
         buttonRight.enable();
 
-        buttonTrade.draw();
         buttonLeft.draw();
         buttonRight.draw();
 
@@ -237,6 +244,14 @@ void TradeWindowGUI::ShowTradeArea( const Kingdom & kingdom, int resourceFrom, i
 
 void TradeWindowGUI::RedrawInfoBuySell( uint32_t count_sell, uint32_t count_buy, uint32_t max_sell, uint32_t orig_buy )
 {
+    if ( count_sell && count_buy ) {
+        buttonTrade.enable();
+    }
+    else {
+        buttonTrade.disable();
+    }
+    buttonTrade.draw();
+
     fheroes2::Point dst_pt;
 
     _scrollbar.hide();
@@ -380,10 +395,27 @@ void Dialog::Marketplace( Kingdom & kingdom, bool fromTradingPost )
         if ( le.MouseClickLeft( buttonExit.area() ) || Game::HotKeyCloseWindow() )
             break;
 
-        // gift resources
-        if ( buttonGift.isEnabled() && le.MouseClickLeft( buttonGift.area() ) ) {
-            Dialog::MakeGiftResource( kingdom );
+        if ( fheroes2::getCurrentLanguage() == fheroes2::SupportedLanguage::Russian ) {
+            if ( buttonGift.isEnabled() && le.isMouseRightButtonPressedInArea( buttonGift.area() ) ) {
+                fheroes2::showStandardTextMessage( _( "market|Gift" ), _( "market|Gift help" ), Dialog::ZERO );
+            }
+            else if ( buttonMax.width && le.isMouseRightButtonPressedInArea( buttonTrade.area() ) ) {
+                fheroes2::showStandardTextMessage( _( "TRADE" ), _( "market|Trade help" ), Dialog::ZERO );
+            }
+            else if ( resourceFrom && le.isMouseRightButtonPressedInArea( { pt2.x, pt2.y, 108, 108 } ) ) {
+                fheroes2::showStandardTextMessage( _( "market|Trade rate" ), _( "market|Rate help" ), Dialog::ZERO );
+            }
+        }
 
+        // Keep the current quote and amount when the gift is cancelled.
+        if ( buttonGift.isEnabled() && le.MouseClickLeft( buttonGift.area() ) ) {
+            if ( !Dialog::MakeGiftResource( kingdom ) ) {
+                display.render();
+                continue;
+            }
+
+            count_sell = count_buy = max_sell = max_buy = 0;
+            firstExchange = true;
             resourceTo = Resource::UNKNOWN;
             resourceFrom = Resource::UNKNOWN;
             gui.ShowTradeArea( kingdom, resourceFrom, resourceTo, 0, 0, 0, 0, fromTradingPost, firstExchange );
@@ -393,6 +425,7 @@ void Dialog::Marketplace( Kingdom & kingdom, bool fromTradingPost )
 
             fundsFrom = kingdom.GetFunds();
             RedrawFromResource( pt1, fundsFrom );
+            RedrawToResource( pt2, false, kingdom, fromTradingPost );
 
             display.render();
         }
@@ -407,9 +440,7 @@ void Dialog::Marketplace( Kingdom & kingdom, bool fromTradingPost )
 
                 const uint32_t tradeCost = GetTradeCosts( kingdom, resourceFrom, resourceTo, fromTradingPost );
 
-                if ( tradeCost ) {
-                    max_buy = Resource::GOLD == resourceTo ? max_sell * tradeCost : max_sell / tradeCost;
-                }
+                max_buy = tradeCost == 0 ? 0 : ( resourceTo == Resource::GOLD ? max_sell * tradeCost : max_sell / tradeCost );
 
                 count_sell = 0;
                 count_buy = 0;
@@ -442,9 +473,7 @@ void Dialog::Marketplace( Kingdom & kingdom, bool fromTradingPost )
 
                 const uint32_t tradeCost = GetTradeCosts( kingdom, resourceFrom, resourceTo, fromTradingPost );
 
-                if ( tradeCost ) {
-                    max_buy = Resource::GOLD == resourceTo ? max_sell * tradeCost : max_sell / tradeCost;
-                }
+                max_buy = tradeCost == 0 ? 0 : ( resourceTo == Resource::GOLD ? max_sell * tradeCost : max_sell / tradeCost );
 
                 count_sell = 0;
                 count_buy = 0;
@@ -509,6 +538,7 @@ void Dialog::Marketplace( Kingdom & kingdom, bool fromTradingPost )
 
             firstExchange = false;
 
+            count_sell = count_buy = max_sell = max_buy = 0;
             resourceTo = Resource::UNKNOWN;
             resourceFrom = Resource::UNKNOWN;
             gui.ShowTradeArea( kingdom, resourceFrom, resourceTo, 0, 0, 0, 0, fromTradingPost, firstExchange );
@@ -522,9 +552,8 @@ void Dialog::Marketplace( Kingdom & kingdom, bool fromTradingPost )
         }
 
         // decrease trade resource
-        if ( count_buy
-             && ( ( buttonLeft.isEnabled() && ( le.MouseClickLeft( gui.buttonLeft.area() ) || timedButtonLeft.isDelayPassed() ) )
-                  || le.isMouseWheelDownInArea( scrollbar.getArea() ) ) ) {
+        if ( buttonLeft.isEnabled() && count_buy
+             && ( le.MouseClickLeft( buttonLeft.area() ) || timedButtonLeft.isDelayPassed() || le.isMouseWheelDownInArea( scrollbar.getArea() ) ) ) {
             count_buy -= Resource::GOLD == resourceTo ? GetTradeCosts( kingdom, resourceFrom, resourceTo, fromTradingPost ) : 1;
 
             count_sell -= Resource::GOLD == resourceTo ? 1 : GetTradeCosts( kingdom, resourceFrom, resourceTo, fromTradingPost );
@@ -535,9 +564,8 @@ void Dialog::Marketplace( Kingdom & kingdom, bool fromTradingPost )
         }
 
         // increase trade resource
-        if ( count_buy < max_buy
-             && ( ( buttonRight.isEnabled() && ( le.MouseClickLeft( buttonRight.area() ) || timedButtonRight.isDelayPassed() ) )
-                  || le.isMouseWheelUpInArea( scrollbar.getArea() ) ) ) {
+        if ( buttonRight.isEnabled() && count_buy < max_buy
+             && ( le.MouseClickLeft( buttonRight.area() ) || timedButtonRight.isDelayPassed() || le.isMouseWheelUpInArea( scrollbar.getArea() ) ) ) {
             count_buy += Resource::GOLD == resourceTo ? GetTradeCosts( kingdom, resourceFrom, resourceTo, fromTradingPost ) : 1;
 
             count_sell += Resource::GOLD == resourceTo ? 1 : GetTradeCosts( kingdom, resourceFrom, resourceTo, fromTradingPost );
@@ -584,7 +612,7 @@ void RedrawResourceSprite2( const fheroes2::Image & sf, int32_t px, int32_t py, 
     fheroes2::Blit( sf, display, px, py );
 
     if ( show ) {
-        const fheroes2::Text text( GetStringTradeCosts( kingdom, from, res, trading ), fheroes2::FontType::smallWhite() );
+        const fheroes2::Text text( Dialog::getTradeRatio( from, res, GetTradeCosts( kingdom, from, res, trading ) ), fheroes2::FontType::smallWhite() );
         text.draw( px + ( 34 - text.width() ) / 2, py + 23, display );
     }
 }
@@ -609,19 +637,16 @@ void RedrawToResource( const fheroes2::Point & pt, bool showcost, const Kingdom 
     RedrawResourceSprite2( fheroes2::AGG::GetICN( tradpost, 13 ), pt.x + 37, pt.y + 74, showcost, kingdom, from_resource, Resource::GOLD, tradingPost );
 }
 
-std::string GetStringTradeCosts( const Kingdom & kingdom, int rs_from, int rs_to, bool tradingPost )
+std::string Dialog::getTradeRatio( const int from, const int to, const uint32_t rate )
 {
-    std::string res;
-
-    if ( rs_from == rs_to ) {
-        res = _( "n/a" );
+    if ( from == to ) {
+        return _( "n/a" );
     }
-    else {
-        res = "1/";
-        res.append( std::to_string( GetTradeCosts( kingdom, rs_from, rs_to, tradingPost ) ) );
+    if ( fheroes2::getCurrentLanguage() == fheroes2::SupportedLanguage::Russian ) {
+        // Left to right, like the resource panels: quantity paid, then quantity received.
+        return to == Resource::GOLD ? "1:" + std::to_string( rate ) : std::to_string( rate ) + ":1";
     }
-
-    return res;
+    return "1/" + std::to_string( rate );
 }
 
 uint32_t GetTradeCosts( const Kingdom & kingdom, int rs_from, int rs_to, bool tradingPost )

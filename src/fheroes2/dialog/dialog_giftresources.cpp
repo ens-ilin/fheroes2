@@ -47,6 +47,7 @@
 #include "translations.h"
 #include "ui_button.h"
 #include "ui_dialog.h"
+#include "ui_language.h"
 #include "ui_text.h"
 #include "ui_window.h"
 
@@ -219,7 +220,7 @@ struct ResourceBar
     }
 };
 
-void Dialog::MakeGiftResource( Kingdom & kingdom )
+bool Dialog::MakeGiftResource( Kingdom & kingdom )
 {
     fheroes2::Display & display = fheroes2::Display::instance();
     LocalEvent & le = LocalEvent::Get();
@@ -280,6 +281,11 @@ void Dialog::MakeGiftResource( Kingdom & kingdom )
     while ( result == Dialog::ZERO && le.HandleEvents() ) {
         result = btnGroup.processEvents();
 
+        if ( fheroes2::getCurrentLanguage() == fheroes2::SupportedLanguage::Russian
+             && le.isMouseRightButtonPressedInArea( { box.x, box.y + 123, box.width, 63 } ) ) {
+            fheroes2::showStandardTextMessage( _( "Planned Gift" ), _( "market|Gift amount" ), Dialog::ZERO );
+        }
+
         if ( selector.QueueEventProcessing() ) {
             count = Color::Count( selector.recipients );
             funds1 = kingdom.GetFunds();
@@ -305,7 +311,5 @@ void Dialog::MakeGiftResource( Kingdom & kingdom )
         }
     }
 
-    if ( result == Dialog::OK ) {
-        fheroes2::sendResourceGift( kingdom, selector.recipients, funds2 );
-    }
+    return result == Dialog::OK && fheroes2::sendResourceGift( kingdom, selector.recipients, funds2 );
 }
