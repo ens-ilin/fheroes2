@@ -29,7 +29,7 @@ assert len(labels)-1==s.count('gettext_noop(')-s.count('gettext_noop( text )')
 write('Buttons.csv',labels)
 dialogs=[['Источник','Строка','Заголовок EN','Заголовок RU','Текст EN','Текст RU']]
 for file in ['game_newgame','game_loadgame','game_mainmenu','dialog_game_settings','dialog_graphics_settings','dialog_audio',
-             'interface_buttons','dialog_system_options','dialog_interface_settings','dialog_adventure','kingdom_overview','heroes_dialog','castle_dialog','castle_town']:
+             'interface_buttons','dialog_system_options','dialog_interface_settings','dialog_adventure','kingdom_overview','heroes_dialog','castle_dialog','castle_town','dialog_recruit']:
     v=source(file)
     literal=r'((?:"(?:\\.|[^"\\])*"\s*)+)'
     pattern=r'showStandardTextMessage\(\s*_\(\s*'+literal+r'\),\s*_\(\s*'+literal+r'\)'
@@ -37,6 +37,11 @@ for file in ['game_newgame','game_loadgame','game_mainmenu','dialog_game_setting
         if len(m[1])>120 or ');' in m[2]:continue
         h,t=[ast.literal_eval(' '.join(re.findall(r'"(?:\\.|[^"\\])*"',x))) for x in m.groups()]
         dialogs.append([file+'.cpp',v.count('\n',0,m.start())+1,plain(h),ru(h),plain(t),ru(t)])
+# The well uses Text objects for both popup strings.
+v=source('castle_well')
+for h,t in [('Exit','Exit this menu.'),('Max','Hire all creatures in the town.')]:
+    line=v.count('\n',0,v.index('"'+t+'"'))+1
+    dialogs.append(['castle_well.cpp',line,h,ru(h),t,ru(t)])
 # Garrison descriptions are stored in local variables before the popup call.
 v=source('castle_town')
 for mode in ('Spread','Grouped'):

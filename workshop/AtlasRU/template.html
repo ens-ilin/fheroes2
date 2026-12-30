@@ -24,7 +24,7 @@ function $fileListener(){
  readFrame=openAGG(new Uint8Array(await file.arrayBuffer()));$('status').textContent=' Архив открыт';render()}
  catch(err){readFrame=null;$('status').textContent=err.message;render()}
  }}
-const data=/*DATA*/,names=['Очередь','Меню','Кнопки','Подсказки','На рисунках','Ресурсы','Кадры','Постройки'],notes=[
+const data=/*DATA*/,names=['Очередь','Меню','Кнопки','Подсказки','На рисунках','Ресурсы','Кадры','Постройки','Наём'],notes=[
 'Сначала показаны следующие проверки. В конце списка отмечены выполненные работы.',
 'Для крупных кнопок используется основа BTNCOM с двумя кадрами 132×62. Поле текста меньше. Выбор кампаний зависит от установленных данных.',
 'Вхождения строковых ключей в agg_image.cpp и их переводы из ru.mo. Один ключ может использоваться в нескольких оформлениях. В колонке «по коду» размеры нужно уточнить по месту вызова.',
@@ -32,7 +32,8 @@ const data=/*DATA*/,names=['Очередь','Меню','Кнопки','Подс�
 'Надписи, замеченные при осмотре графики до обработки движком. Одна строка может описывать несколько слов или пару кадров. Нажмите имя файла для перехода к кадрам. Указатель пока неполный.',
 'Все ICN из установленного архива. Нажмите имя, чтобы открыть его кадры. Пометка «кнопки» основана на имени BTN. Наличие текста нужно проверять отдельно.',
 'Размеры и смещения из заголовков ICN. У одного ресурса могут быть кадры нескольких кнопок, анимаций или объектов.',
-'Для каждой фракции приведены названия и описания построек из движка. Введите название фракции или здания. Ширина измерена малым игровым шрифтом.'];
+'Для каждой фракции приведены названия и описания построек из движка. Введите название фракции или здания. Ширина измерена малым игровым шрифтом.',
+'Цена указана за одно существо. Показан обычный прирост за неделю в вашем городе. Колодец даёт ещё 2 существа каждого уровня, вторая постройка даёт ещё 8 только на первом уровне. Для нейтральных существ приведена цена без городского прироста.'];
 const $=id=>document.getElementById(id),keys=Object.keys(data),q=$('query'),size=60;
 let current=0,start=0;
 function node(type,str){const el=document.createElement(type);el.textContent=str;return el}
@@ -51,5 +52,5 @@ row.forEach((v,j)=>{const cell=node('td',v);if((current===4||current===5)&&j===0
 }
 keys.forEach((k,i)=>{const btn=node('button',names[i]+' · '+(data[k].length-1));btn.onclick=()=>choose(i);$('tabs').append(btn)});
 for(const [path,label] of Object.entries(/*SCREENS*/)){const btn=node('button',label);btn.onclick=()=>{const img=$('photo'),show=img.getAttribute('src')!==path||img.style.display==='none';img.src=path;img.alt=label;img.style.display=show?'block':'none'};$('screens').append(btn)}
-q.oninput=()=>{start=0;render()};$('prev').onclick=()=>{start-=size;render()};$('next').onclick=()=>{start+=size;render()};choose(location.hash==='#buildings'&&data.Buildings?keys.indexOf('Buildings'):0);
+q.oninput=()=>{start=0;render()};$('prev').onclick=()=>{start-=size;render()};$('next').onclick=()=>{start+=size;render()};const initialTab=keys.findIndex(key=>'#'+key.toLowerCase()===location.hash.toLowerCase());choose(Math.max(0,initialTab));
 </script></html>

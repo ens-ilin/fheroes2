@@ -12,6 +12,11 @@ if (out/'Buildings.csv').is_file():
         rows=list(csv.reader(f,delimiter=';'))
     assert len(rows)==172 and all(len(r)==5 for r in rows)
     data['Buildings']=rows
+    if (out/'Recruitment.csv').is_file():
+        with (out/'Recruitment.csv').open(encoding='utf-8-sig',newline='') as f:
+            rows=list(csv.reader(f,delimiter=';'))
+        assert len(rows)==67 and all(len(r)==9 for r in rows)
+        data['Recruitment']=rows
 assert sum(int(r[1]) for r in data['ICN'][1:])==len(data['Frames'])-1
 assert all(r[1] for r in data['Buttons'][1:])
 page=(out/'template.html').read_text('utf8').replace('/*DATA*/',json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c'))
@@ -47,6 +52,9 @@ screens.update({'../TextRU/castle-03/'+k+'.png':v for k,v in {
     'hero-offer':'Наём героя'}.items()})
 screens.update({'../TextRU/castle-04/'+k+'.png':v for k,v in {
     'second':'Окно замка','castle2':'Башни и ров'}.items()})
+screens.update({'../TextRU/well-01/'+k+'.png':v for k,v in {
+    'end':'Новый месяц','growth':'Колодец','all':'Общий наём','full':'Наём отряда',
+    'downgrade':'Выбор базового существа','max-tip':'Порядок найма'}.items()})
 skills=out/'Навыки.html'
 page=page.replace('<!--SKILLS-->', '<p><a style="color:#abd9ca" href="Навыки.html">Все 14 навыков героя на трёх уровнях →</a></p>' if skills.is_file() else '')
 page=page.replace('/*READER*/',(out/'reader.js').read_text('utf8')).replace('/*SCREENS*/',json.dumps({k:v for k,v in screens.items() if (out/k).is_file()},ensure_ascii=False))
