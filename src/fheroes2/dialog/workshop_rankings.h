@@ -67,11 +67,26 @@ bool workshopRankingsReport( std::ostream & log )
         const fheroes2::Text name( Color::String( color ), fheroes2::FontType::smallWhite() );
         log << "color " << color << " width " << name.width() << std::endl;
     }
+    const auto font = fheroes2::FontType::smallWhite();
+    int32_t widest = 0;
+    for ( int value = 0; value <= 255; ++value ) {
+        widest = std::max( widest, fheroes2::Text( std::to_string( value ), font ).width() );
+    }
+    for ( const char * label : { "Att.", "Def.", "Power", "Knowl" } ) {
+        const int32_t width = fheroes2::Text( _( label ), font ).width() + widest;
+        log << "skill label plus widest value " << width << std::endl;
+        if ( width > 60 ) {
+            return false;
+        }
+    }
     int32_t x = firstColumn;
     for ( const AI::Personality type : { AI::Personality::WARRIOR, AI::Personality::BUILDER, AI::Personality::EXPLORER } ) {
         const fheroes2::Text style( AI::getPersonalityString( type ), fheroes2::FontType::smallWhite() );
         style.draw( x - style.width() / 2, 110, sample );
         log << "style width " << style.width() << std::endl;
+        if ( style.width() >= columnWidth ) {
+            return false;
+        }
         x += columnWidth;
     }
     log << "six players, equal and mixed ranks ok" << std::endl;

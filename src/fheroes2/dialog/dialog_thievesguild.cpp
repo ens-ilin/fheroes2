@@ -135,30 +135,34 @@ void drawFlags( const std::vector<ValueColors> & v, const fheroes2::Point & pos,
     }
 }
 
-void drawHeroStats( const Heroes * hero, const int32_t offsetX, int32_t offsetY, fheroes2::Image & output )
+void drawHeroStats( const Heroes * hero, const int32_t center, int32_t offsetY, fheroes2::Image & output )
 {
+    // Reserve room for three-digit primary skills even next to the longest Russian label.
+    const bool russian = fheroes2::getCurrentLanguage() == fheroes2::SupportedLanguage::Russian;
+    const int32_t offsetX = center - ( russian ? 31 : 26 );
+    const int32_t right = offsetX + ( russian ? 62 : 50 );
     fheroes2::Text text( _( "Att." ), fheroes2::FontType::smallWhite() );
     text.draw( offsetX, offsetY, output );
     text.set( std::to_string( hero->GetAttack() ), fheroes2::FontType::smallWhite() );
-    text.draw( offsetX + 50 - text.width(), offsetY, output );
+    text.draw( right - text.width(), offsetY, output );
 
     offsetY += 11;
     text.set( _( "Def." ), fheroes2::FontType::smallWhite() );
     text.draw( offsetX, offsetY, output );
     text.set( std::to_string( hero->GetDefense() ), fheroes2::FontType::smallWhite() );
-    text.draw( offsetX + 50 - text.width(), offsetY, output );
+    text.draw( right - text.width(), offsetY, output );
 
     offsetY += 11;
     text.set( _( "Power" ), fheroes2::FontType::smallWhite() );
     text.draw( offsetX, offsetY, output );
     text.set( std::to_string( hero->GetPower() ), fheroes2::FontType::smallWhite() );
-    text.draw( offsetX + 50 - text.width(), offsetY, output );
+    text.draw( right - text.width(), offsetY, output );
 
     offsetY += 11;
     text.set( _( "Knowl" ), fheroes2::FontType::smallWhite() );
     text.draw( offsetX, offsetY, output );
     text.set( std::to_string( hero->GetKnowledge() ), fheroes2::FontType::smallWhite() );
-    text.draw( offsetX + 50 - text.width(), offsetY, output );
+    text.draw( right - text.width(), offsetY, output );
 }
 
 void drawHeroIcons( const Colors & colors, const bool drawStats, const fheroes2::Point & pos, const int32_t step, const int frameIcnID, fheroes2::Image & output )
@@ -179,7 +183,7 @@ void drawHeroIcons( const Colors & colors, const bool drawStats, const fheroes2:
         fheroes2::Copy( icon, 0, 0, output, offsetX - icon.width() / 2, pos.y, icon.width(), icon.height() );
 
         if ( drawStats ) {
-            drawHeroStats( hero, offsetX - 26, pos.y + 34, output );
+            drawHeroStats( hero, offsetX, pos.y + 34, output );
         }
 
         offsetX += step;
@@ -339,7 +343,9 @@ namespace
             text.set( getPlayerOrderString( i ), fheroes2::FontType::normalWhite() );
             text.draw( x - text.width() / 2, origin.y + 3, output );
             text.set( Color::String( colors[i] ), compact ? fheroes2::FontType::smallWhite() : fheroes2::FontType::normalWhite() );
-            text.draw( x - text.width() / 2, origin.y + ( compact ? 279 : ( i % 2 ? 286 : 271 ) ), output );
+            const int32_t left = x - text.width() / 2;
+            const int32_t colorX = compact ? std::min( left, origin.x + 635 - text.width() ) : left;
+            text.draw( colorX, origin.y + ( i % 2 ? 286 : 271 ) + ( compact ? 2 : 0 ), output );
         }
     }
 
