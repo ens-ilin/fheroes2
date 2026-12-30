@@ -78,6 +78,7 @@
 #include "tools.h"
 #include "translations.h"
 #include "ui_dialog.h"
+#include "ui_language.h"
 #include "ui_text.h"
 #include "ui_tool.h"
 #include "week.h"
@@ -396,7 +397,14 @@ void ShowNewWeekDialog()
 
     // head
     std::string message = isNewMonth ? _( "Astrologers proclaim the Month of the %{name}." ) : _( "Astrologers proclaim the Week of the %{name}." );
-    StringReplace( message, "%{name}", week.GetName() );
+    if ( week.GetType() == WeekName::MONSTERS && fheroes2::getCurrentLanguage() == fheroes2::SupportedLanguage::Russian ) {
+        // The Russian calendar needs the genitive, while troop labels use the nominative.
+        const std::string key = std::string( "weekMonster|" ) + fheroes2::getMonsterData( week.GetMonster() ).generalStats.name;
+        StringReplace( message, "%{name}", _( key ) );
+    }
+    else {
+        StringReplace( message, "%{name}", week.GetName() );
+    }
     message += "\n\n";
 
     if ( week.GetType() == WeekName::MONSTERS ) {

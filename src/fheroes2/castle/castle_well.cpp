@@ -51,9 +51,11 @@
 #include "screen.h"
 #include "settings.h"
 #include "speed.h"
+#include "tools.h"
 #include "translations.h"
 #include "ui_button.h"
 #include "ui_dialog.h"
+#include "ui_language.h"
 #include "ui_text.h"
 
 namespace
@@ -151,8 +153,10 @@ bool Castle::_recruitCastleMax( const Troops & currentCastleArmy )
         totalRecruitmentResult.emplace_back( recruitableMonster, recruitableNumber );
         totalMonstersCost += currentMonsterCost;
 
-        monstersRecruitedText += recruitableMonster.GetPluralName( recruitableNumber );
-        monstersRecruitedText += " : ";
+        // The Russian list uses a fixed troop label followed by its quantity.
+        const bool russian = fheroes2::getCurrentLanguage() == fheroes2::SupportedLanguage::Russian;
+        monstersRecruitedText += russian ? recruitableMonster.GetMultiName() : recruitableMonster.GetPluralName( recruitableNumber );
+        monstersRecruitedText += russian ? ": " : " : ";
         monstersRecruitedText += std::to_string( recruitableNumber );
         monstersRecruitedText += '\n';
     }
@@ -165,14 +169,13 @@ bool Castle::_recruitCastleMax( const Troops & currentCastleArmy )
 
         for ( const uint32_t dwellingType : castleDwellings ) {
             if ( getMonstersInDwelling( dwellingType ) > 0 ) {
-                const Monster monsters( race, dwellingType );
-                const Funds payment = monsters.GetCost();
-
-                if ( GetKingdom().AllowPayment( payment ) ) {
-                    canAffordOneCreature = true;
-                }
                 isCreaturePresent = true;
-                break;
+                // Check the same upgraded creatures and costs as the recruitment preview.
+                const Monster monsters( race, GetActualDwelling( dwellingType ) );
+                if ( GetKingdom().AllowPayment( monsters.GetCost() ) ) {
+                    canAffordOneCreature = true;
+                    break;
+                }
             }
         }
         if ( isCreaturePresent ) {
@@ -526,10 +529,16 @@ void Castle::_wellRedrawBackground( fheroes2::Image & background ) const
             text.draw( renderPoint.x - text.width() / 2, renderPoint.y, background );
             renderPoint.y += text.height( text.width() );
 
-            textString = "+ ";
-            textString += std::to_string( monsterGrown );
-            textString += " / ";
-            textString += _( "week" );
+            if ( fheroes2::getCurrentLanguage() == fheroes2::SupportedLanguage::Russian ) {
+                textString = _( "well|+%{count} per week" );
+                StringReplace( textString, "%{count}", monsterGrown );
+            }
+            else {
+                textString = "+ ";
+                textString += std::to_string( monsterGrown );
+                textString += " / ";
+                textString += _( "week" );
+            }
 
             text.set( textString, statsFontType );
             text.draw( renderPoint.x - text.width() / 2, renderPoint.y, background );
