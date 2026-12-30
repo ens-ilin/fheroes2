@@ -574,6 +574,7 @@ Castle::CastleDialogReturnValue Castle::OpenDialog( const bool openConstructionW
                         case BUILD_TAVERN: {
                             const fheroes2::ButtonRestorer exitRestorer( buttonExit );
                             OpenTavern();
+                            needRedraw = true;
                             break;
                         }
 
