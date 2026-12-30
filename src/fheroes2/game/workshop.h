@@ -100,12 +100,29 @@ static bool workshopGuildReport( std::ostream & log )
     std::ofstream report( "../Workshop/spells.tsv" );
     report << "id\tlevel\tcombat\tcost\tguildRows\tbookRows\tname\tdescription\n";
     const auto font = fheroes2::FontType::smallWhite();
+    const auto & scroll = fheroes2::AGG::GetICN( ICN::TOWNWIND, 0 );
+    // The top caption uses the guild's original scroll. The lower one includes the book's base cost.
+    fheroes2::Image samples( 8 * 110, 9 * 122 );
+    samples.fill( 36 );
+    int32_t index = 0;
     for ( const Spell & spell : spells ) {
         const std::string name = spell.GetName();
         const uint32_t cost = spell.spellPoints();
         const fheroes2::Text label( name, font );
         const fheroes2::Text book( name + ( label.rows( 80 ) == 1 ? '\n' : ' ' ) + '[' + std::to_string( cost ) + ']', font );
         std::string body = fheroes2::getSpellDescription( spell, nullptr );
+        if ( index >= 65 || label.rows( 78 ) > 2 || book.rows( 80 ) > 2 ) {
+            log << "check spell layout " << name << std::endl;
+            return false;
+        }
+        const int32_t x = ( index % 8 ) * 110;
+        const int32_t y = ( index / 8 ) * 122;
+        const auto & icon = fheroes2::AGG::GetICN( ICN::SPELLS, spell.IndexSprite() );
+        fheroes2::Blit( scroll, samples, x, y );
+        fheroes2::Blit( icon, samples, x + 3 + ( scroll.width() - icon.width() ) / 2, y + 31 - icon.height() / 2 );
+        label.draw( x + 18, y + 57, 78, samples );
+        book.draw( x + 16, y + 94, 80, samples );
+        ++index;
         if ( spell.Level() < 1 || spell.Level() > 5 || body.empty() || body.find( "%{" ) != std::string::npos ) {
             return false;
         }
@@ -118,7 +135,7 @@ static bool workshopGuildReport( std::ostream & log )
                << '\t' << name << '\t' << body << '\n';
     }
     report.close();
-    return spells.size() == 65 && report.good();
+    return spells.size() == 65 && report.good() && fheroes2::Save( samples, "../Workshop/spells.bmp" );
 }
 
 // Report the same names, prices and weekly growth as the well and recruitment dialogs.
