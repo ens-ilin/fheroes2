@@ -42,8 +42,15 @@ v=source('castle_well')
 for h,t in [('Exit','Exit this menu.'),('Max','Hire all creatures in the town.')]:
     line=v.count('\n',0,v.index('"'+t+'"'))+1
     dialogs.append(['castle_well.cpp',line,h,ru(h),t,ru(t)])
-# The guild and spell book use status lines and dialogs assembled from separate keys.
+# The market, guild and spell book assemble dialogs from separate keys.
 for file,items in {
+    'dialog_marketplace': [('Marketplace',k) for k in (
+        'Please inspect our fine wares. If you feel like offering a trade, click on the items you wish to trade with and for.',
+        'I can offer you %{count} for 1 unit of %{resfrom}.',
+        'I can offer you 1 unit of %{resto} for %{count} units of %{resfrom}.',
+        'You have received quite a bargain. I expect to make no profit on the deal. Can I interest you in any of my other wares?')],
+    'dialog_giftresources': [('',k) for k in ('First select recipients!', 'You cannot select %{resource}!',
+                                             'Select count %{resource}:', 'Gift from %{name}')],
     'castle_mageguild': [('Exit','Exit this menu.'),('', 'The above spells are available here.'),
                          ('', 'The spells the hero can learn have been added to their book.')],
     'heroes': [('', 'To cast spells, you must first buy a spell book for %{gold} gold.'),

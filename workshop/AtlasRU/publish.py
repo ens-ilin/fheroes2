@@ -22,6 +22,11 @@ if (out/'Buildings.csv').is_file():
                 rows=list(csv.reader(f,delimiter=';'))
             assert len(rows)==66 and all(len(r)==6 for r in rows)
             data['Spells']=rows
+            if (out/'Market.csv').is_file():
+                with (out/'Market.csv').open(encoding='utf-8-sig',newline='') as f:
+                    rows=list(csv.reader(f,delimiter=';'))
+                assert len(rows)==43 and all(len(r)==11 for r in rows)
+                data['Market']=rows
 assert sum(int(r[1]) for r in data['ICN'][1:])==len(data['Frames'])-1
 assert all(r[1] for r in data['Buttons'][1:])
 page=(out/'template.html').read_text('utf8').replace('/*DATA*/',json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c'))
@@ -63,6 +68,10 @@ screens.update({'../TextRU/well-01/'+k+'.png':v for k,v in {
 screens.update({'../TextRU/guild-03/'+k+'.png':v for k,v in {
     'guild':'Гильдия магов','dispel-all':'Снять все чары','steel':'Стальная кожа',
     'with-book':'Гильдия с героем','book':'Книга заклинаний','mana':'Запас магии','haunt':'Охрана шахты'}.items()})
+screens.update({'../TextRU/market-01/'+k+'.png':v for k,v in {
+    'main':'Рынок','maximum':'Продажа древесины','reserved':'Покупка самоцветов','rate-tip':'Курс обмена',
+    'gift-help':'Как отправить дар','planned':'Дар двум игрокам','dark/maximum':'Обмен · тёмное оформление',
+    'dark/planned':'Дар · тёмное оформление'}.items()})
 skills=out/'Навыки.html'
 page=page.replace('<!--SKILLS-->', '<p><a style="color:#abd9ca" href="Навыки.html">Все 14 навыков героя на трёх уровнях →</a></p>' if skills.is_file() else '')
 page=page.replace('/*READER*/',(out/'reader.js').read_text('utf8')).replace('/*SCREENS*/',json.dumps({k:v for k,v in screens.items() if (out/k).is_file()},ensure_ascii=False))
