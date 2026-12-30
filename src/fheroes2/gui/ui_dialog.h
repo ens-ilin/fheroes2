@@ -163,6 +163,9 @@ namespace fheroes2
 
     int showResourceMessage( const TextBase & header, const TextBase & body, const int buttons, const Funds & funds );
 
+    class Text;
+    int32_t drawSpellCaption( const Text & caption, int32_t x, int32_t y, int32_t width, Image & output );
+
     class SpellDialogElement : public DialogElement
     {
     public:

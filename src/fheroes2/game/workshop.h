@@ -111,8 +111,7 @@ static bool workshopGuildReport( std::ostream & log )
         const fheroes2::Text label( name, font );
         const fheroes2::Text book( name + ( label.rows( 80 ) == 1 ? '\n' : ' ' ) + '[' + std::to_string( cost ) + ']', font );
         std::string body = fheroes2::getSpellDescription( spell, nullptr );
-        if ( index >= 65 || label.rows( 78 ) > 2 || book.rows( 80 ) > 2 ) {
-            log << "check spell layout " << name << std::endl;
+        if ( index >= 65 ) {
             return false;
         }
         const int32_t x = ( index % 8 ) * 110;
@@ -120,8 +119,12 @@ static bool workshopGuildReport( std::ostream & log )
         const auto & icon = fheroes2::AGG::GetICN( ICN::SPELLS, spell.IndexSprite() );
         fheroes2::Blit( scroll, samples, x, y );
         fheroes2::Blit( icon, samples, x + 3 + ( scroll.width() - icon.width() ) / 2, y + 31 - icon.height() / 2 );
-        label.draw( x + 18, y + 57, 78, samples );
-        book.draw( x + 16, y + 94, 80, samples );
+        const int32_t guildRows = fheroes2::drawSpellCaption( label, x + 18, y + 57, 78, samples );
+        const int32_t bookRows = fheroes2::drawSpellCaption( book, x + 16, y + 94, 80, samples );
+        if ( guildRows > 2 || bookRows != 2 ) {
+            log << "check spell layout " << name << std::endl;
+            return false;
+        }
         ++index;
         if ( spell.Level() < 1 || spell.Level() > 5 || body.empty() || body.find( "%{" ) != std::string::npos ) {
             return false;
@@ -131,7 +134,7 @@ static bool workshopGuildReport( std::ostream & log )
                 ch = ' ';
             }
         }
-        report << spell.GetID() << '\t' << spell.Level() << '\t' << spell.isCombat() << '\t' << cost << '\t' << label.rows( 78 ) << '\t' << book.rows( 80 )
+        report << spell.GetID() << '\t' << spell.Level() << '\t' << spell.isCombat() << '\t' << cost << '\t' << guildRows << '\t' << bookRows
                << '\t' << name << '\t' << body << '\n';
     }
     report.close();

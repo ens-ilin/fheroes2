@@ -683,6 +683,43 @@ namespace fheroes2
         }
     }
 
+    static void drawTightLine( const std::string & name, const FontType font, const Rect & roi, const int32_t y, const int32_t reduction, Image & output )
+    {
+        const FontCharHandler chars( font );
+        int32_t x = roi.x;
+        const int32_t gaps = static_cast<int32_t>( name.size() ) - 1;
+        for ( int32_t i = 0; i <= gaps; ++i ) {
+            if ( name[i] != ' ' ) {
+                const int32_t shift = ( i * reduction + gaps / 2 ) / gaps;
+                Text( name.substr( i, 1 ), font ).drawInRoi( x - shift, y, output, roi );
+            }
+            x += chars.getWidth( static_cast<uint8_t>( name[i] ) );
+        }
+    }
+
+    int32_t drawSpellCaption( const Text & caption, const int32_t x, const int32_t y, const int32_t width, Image & output )
+    {
+        // Keep a long Russian first word intact. The second line may contain the spell point cost.
+        if ( getCurrentLanguage() == SupportedLanguage::Russian ) {
+            const std::string label = caption.text();
+            const size_t split = label.find_first_of( " \n" );
+            const std::string word = label.substr( 0, split );
+            const auto font = caption.getFontType();
+            const int32_t reduction = Text( word, font ).width() - width;
+            if ( reduction > 0 && reduction < static_cast<int32_t>( word.size() ) ) {
+                drawTightLine( word, font, { x, y, width, caption.height() }, y, reduction, output );
+                if ( split == std::string::npos ) {
+                    return 1;
+                }
+                const Text rest( label.substr( split + 1 ), font );
+                rest.draw( x, y + caption.height(), width, output );
+                return 1 + rest.rows( width );
+            }
+        }
+        caption.draw( x, y, width, output );
+        return caption.rows( width );
+    }
+
     int32_t secondarySkillNameWidth( const std::string & name, const int32_t maxWidth )
     {
         const int32_t width = Text( name, FontType::smallWhite() ).width();
@@ -700,16 +737,7 @@ namespace fheroes2
         Text text( name, font );
         const int32_t reduction = text.width() - secondarySkillNameWidth( name, roi.width );
         if ( reduction > 0 ) {
-            const FontCharHandler chars( font );
-            int32_t x = roi.x;
-            const int32_t gaps = static_cast<int32_t>( name.size() ) - 1;
-            for ( int32_t i = 0; i <= gaps; ++i ) {
-                if ( name[i] != ' ' ) {
-                    const int32_t shift = ( i * reduction + gaps / 2 ) / gaps;
-                    Text( name.substr( i, 1 ), font ).drawInRoi( x - shift, y, output, roi );
-                }
-                x += chars.getWidth( static_cast<uint8_t>( name[i] ) );
-            }
+            drawTightLine( name, font, roi, y, reduction, output );
         }
         else if ( levelUp ) {
             text.draw( roi.x + ( roi.width - text.width() ) / 2, y, output );
