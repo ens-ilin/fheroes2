@@ -44,6 +44,7 @@ for h,t in [('Exit','Exit this menu.'),('Max','Hire all creatures in the town.')
     dialogs.append(['castle_well.cpp',line,h,ru(h),t,ru(t)])
 # The market, guild and spell book assemble dialogs from separate keys.
 for file,items in {
+    'dialog_thievesguild': [('Exit','Exit this menu.')],
     'dialog_marketplace': [('Marketplace',k) for k in (
         'Please inspect our fine wares. If you feel like offering a trade, click on the items you wish to trade with and for.',
         'I can offer you %{count} for 1 unit of %{resfrom}.',

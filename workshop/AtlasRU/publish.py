@@ -22,11 +22,14 @@ if (out/'Buildings.csv').is_file():
                 rows=list(csv.reader(f,delimiter=';'))
             assert len(rows)==66 and all(len(r)==6 for r in rows)
             data['Spells']=rows
-            if (out/'Market.csv').is_file():
-                with (out/'Market.csv').open(encoding='utf-8-sig',newline='') as f:
+            for name,count,width in [('Market',42,11),('Rankings',14,4)]:
+                path=out/(name+'.csv')
+                if not path.is_file():
+                    break
+                with path.open(encoding='utf-8-sig',newline='') as f:
                     rows=list(csv.reader(f,delimiter=';'))
-                assert len(rows)==43 and all(len(r)==11 for r in rows)
-                data['Market']=rows
+                assert len(rows)==count+1 and all(len(r)==width for r in rows)
+                data[name]=rows
 assert sum(int(r[1]) for r in data['ICN'][1:])==len(data['Frames'])-1
 assert all(r[1] for r in data['Buttons'][1:])
 page=(out/'template.html').read_text('utf8').replace('/*DATA*/',json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c'))
@@ -72,6 +75,11 @@ screens.update({'../TextRU/market-01/'+k+'.png':v for k,v in {
     'main':'Рынок','maximum':'Продажа древесины','reserved':'Покупка самоцветов','rate-tip':'Курс обмена',
     'gift-help':'Как отправить дар','planned':'Дар двум игрокам','dark/maximum':'Обмен · тёмное оформление',
     'dark/planned':'Дар · тёмное оформление'}.items()})
+screens.update({'../TextRU/thieves-02/'+k+'.png':v for k,v in {
+    'main':'Гильдия воров','ties':'Равные места','rare':'Редкие ресурсы','monster':'Сильнейшее существо',
+    'dark/main':'Гильдия воров · тёмное оформление'}.items()})
+screens['../TextRU/thieves-02/ranking-six.bmp']='Шесть цветов · тест флагов'
+screens['../TextRU/thieves-02/ranking-5.bmp']='Все сведения · тест движка'
 skills=out/'Навыки.html'
 page=page.replace('<!--SKILLS-->', '<p><a style="color:#abd9ca" href="Навыки.html">Все 14 навыков героя на трёх уровнях →</a></p>' if skills.is_file() else '')
 page=page.replace('/*READER*/',(out/'reader.js').read_text('utf8')).replace('/*SCREENS*/',json.dumps({k:v for k,v in screens.items() if (out/k).is_file()},ensure_ascii=False))

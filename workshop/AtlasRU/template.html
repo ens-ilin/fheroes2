@@ -13,6 +13,7 @@
 <!--SKILLS-->
 <nav id="tabs"></nav><p id="desc"></p>
 <aside id="screens"></aside><img id="photo" alt="Кадр из диагностической сборки">
+<div id="guilds" role="group" aria-label="Число гильдий" hidden></div>
 <section><input type="search" placeholder="Поиск по текущей таблице" aria-label="Поиск" id="query"><span id="total" aria-live="polite"></span><button id="prev" aria-label="Назад">←</button><button id="next" aria-label="Дальше">→</button><a id="csv">CSV ↓</a></section>
 <details id="reader" hidden><summary>Посмотреть кадры из архива на этом компьютере</summary>
 <p>Выберите <b>Game/DATA/HEROES2.AGG</b> из мастерской. Браузер читает его локально. Откройте «Кадры» или нажмите имя ресурса. Видны исходные рисунки до обработки движком. Тени и эффекты пропущены, одноцветные маски показаны условно.</p>
@@ -31,7 +32,7 @@ function $fileListener(){
  readFrame=openAGG(new Uint8Array(await file.arrayBuffer()));$('status').textContent=' Архив открыт';render()}
  catch(err){readFrame=null;$('status').textContent=err.message;render()}
  }}
-const data=/*DATA*/,names=['Очередь','Меню','Кнопки','Подсказки','На рисунках','Ресурсы','Кадры','Постройки','Наём','Заклинания','Рынок'],notes=[
+const data=/*DATA*/,names=['Очередь','Меню','Кнопки','Подсказки','На рисунках','Ресурсы','Кадры','Постройки','Наём','Заклинания','Рынок','Гильдия воров'],notes=[
 'Сначала показаны следующие проверки. В конце списка отмечены выполненные работы.',
 'Для крупных кнопок используется основа BTNCOM с двумя кадрами 132×62. Поле текста меньше. Выбор кампаний зависит от установленных данных.',
 'Вхождения строковых ключей в agg_image.cpp и их переводы из ru.mo. Один ключ может использоваться в нескольких оформлениях. В колонке «по коду» размеры нужно уточнить по месту вызова.',
@@ -42,7 +43,8 @@ const data=/*DATA*/,names=['Очередь','Меню','Кнопки','Подс�
 'Для каждой фракции приведены названия и описания построек из движка. Введите название фракции или здания. Ширина измерена малым игровым шрифтом.',
 'Цена указана за одно существо. Показан обычный прирост за неделю в вашем городе. Колодец даёт ещё 2 существа каждого уровня, вторая постройка даёт ещё 8 только на первом уровне. Для нейтральных существ приведена цена без городского прироста.',
 'Свитки гильдии можно посмотреть бесплатно. Чтобы изучать заклинания, герою нужна книга за 500 золотых. Для первых двух кругов достаточно книги. С третьего круга нужна ещё и мудрость. Стоимость применения указана без скидок от артефактов.',
-'Выберите курс в таблице и введите запас первого ресурса. Слева от двоеточия указано, сколько вы отдаёте, справа — сколько получаете. Торговый пост даёт курс трёх рынков. После девятого рынка курс не меняется.'];
+'Выберите курс в таблице и введите запас первого ресурса. Слева от двоеточия указано, сколько вы отдаёте, справа — сколько получаете. Торговый пост даёт курс трёх рынков. После девятого рынка курс не меняется.',
+'Выберите число гильдий, чтобы увидеть доступные сведения. Оракул открывает все 14 строк. При равенстве флаги делят одно место, следующее место идёт без пропуска. Под портретами порядок определяется цветом игрока. В игре нажмите на строку правой кнопкой мыши для справки.'];
 const $=id=>document.getElementById(id),keys=Object.keys(data),q=$('query'),size=60;
 let current=0,start=0;
 let offer=null;
@@ -65,15 +67,29 @@ function quote(row,j){
  return btn
 }
 function node(type,str){const el=document.createElement(type);el.textContent=str;return el}
+let guildCount=5;
+for(const [i,name] of ['1 гильдия','2 гильдии','3 гильдии','4 гильдии','5 и более','Оракул'].entries()){
+ const btn=node('button',name);
+ btn.setAttribute('aria-pressed',String(i+1===guildCount));
+ btn.onclick=()=>{
+   guildCount=i+1;start=0;
+   for(const other of $('guilds').children)other.setAttribute('aria-pressed',String(btn===other));
+   render();
+ };
+ $('guilds').append(btn,' ');
+}
 function choose(i,filter=''){
 current=i;start=0;q.value=filter;$('desc').textContent=notes[i];$('csv').href=keys[i]+'.csv';
 const market=keys[i]==='Market';
 $('scroll').classList.toggle('market',market);$('exchange').hidden=!market;
-for(const btn of $('screens').children)btn.hidden=market&&!btn.dataset.market;
+const rankings=keys[i]==='Rankings';
+$('guilds').hidden=!rankings;
+for(const btn of $('screens').children)btn.hidden=(market||rankings)&&btn.dataset.table!==keys[i];
 $('photo').style.display='none';
 Array.from($('tabs').children).forEach((el,k)=>el.setAttribute('aria-pressed',String(i===k)));render()}
 function render(){
-const list=data[keys[current]],parts=q.value.toLowerCase().trim().split(/\s+/),rows=list.slice(1).filter(r=>parts.every(part=>r.join(' ').toLowerCase().includes(part)));
+const list=data[keys[current]],parts=q.value.toLowerCase().trim().split(/\s+/);
+const rows=list.slice(1).filter(r=>(keys[current]!=='Rankings'||Number(r[1])<=guildCount)&&parts.every(part=>r.join(' ').toLowerCase().includes(part)));
 $('prev').disabled=start===0;$('next').disabled=start+size>=rows.length;$('total').textContent=rows.length?(start+1)+'–'+Math.min(start+size,rows.length)+' из '+rows.length:'Совпадений нет';
 $('reader').hidden=current<4||current>6;
 const trading=keys[current]==='Market';
@@ -88,6 +104,12 @@ if(visual){const d=node('td','');try{const {w,h,rgba}=readFrame(row[0],Number(ro
 row.forEach((v,j)=>{const cell=node('td',v);if(trading&&j>=2)cell.replaceChildren(quote(row,j));if((current===4||current===5)&&j===0){const link=node('button',v);link.onclick=()=>choose(6,v);cell.replaceChildren(link)}t.append(cell)});$('body').append(t)}$('scroll').scrollTop=0;
 }
 keys.forEach((k,i)=>{const btn=node('button',names[i]+' · '+(data[k].length-1));btn.onclick=()=>choose(i);$('tabs').append(btn)});
-for(const [path,label] of Object.entries(/*SCREENS*/)){const btn=node('button',label);if(path.includes('/market-'))btn.dataset.market='1';btn.onclick=()=>{const img=$('photo'),show=img.getAttribute('src')!==path||img.style.display==='none';img.src=path;img.alt=label;img.style.display=show?'block':'none'};$('screens').append(btn)}
+for(const [path,label] of Object.entries(/*SCREENS*/)){
+ const btn=node('button',label);
+ if(path.includes('/market-'))btn.dataset.table='Market';
+ if(path.includes('/thieves-'))btn.dataset.table='Rankings';
+ btn.onclick=()=>{const img=$('photo'),show=img.getAttribute('src')!==path||img.style.display==='none';img.src=path;img.alt=label;img.style.display=show?'block':'none'};
+ $('screens').append(btn)
+}
 q.oninput=()=>{start=0;render()};$('prev').onclick=()=>{start-=size;render()};$('next').onclick=()=>{start+=size;render()};const initialTab=keys.findIndex(key=>'#'+key.toLowerCase()===location.hash.toLowerCase());choose(Math.max(0,initialTab));
 </script></html>
