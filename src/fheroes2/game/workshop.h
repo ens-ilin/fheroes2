@@ -13,6 +13,8 @@
 #include "game_io.h"
 #include "game_mode.h"
 #include "agg_image.h"
+#include "buildinginfo.h"
+#include "castle_building_info.h"
 #include "dialog.h"
 #include "icn.h"
 #include "image_tool.h"
@@ -23,6 +25,35 @@
 #include <chrono>
 #include <SDL_stdinc.h>
 size_t workshopAudioCheck();
+// Use the full set of faction buildings, including upgrades and the expansion shrine.
+static bool workshopBuildingReport( std::ostream & log )
+{
+    const int32_t labelWidth = fheroes2::AGG::GetICN( ICN::CASLXTRA, 1 ).width();
+    std::ofstream report( "../Workshop/buildings.tsv" );
+    report << "race\tbuilding\tlabelWidth\tnameWidth\tname\tdescription\n";
+    int checked = 0;
+    for ( const int race : { Race::KNGT, Race::BARB, Race::SORC, Race::WRLK, Race::WZRD, Race::NECR } ) {
+        for ( const auto id : fheroes2::getBuildingDrawingPriorities( race, GameVersion::RESURRECTION ) ) {
+            const std::string name = fheroes2::getBuildingName( race, id );
+            std::string description = BuildingInfo::getBuildingDescription( race, id );
+            if ( name.empty() || description.empty() || description.find( "%{" ) != std::string::npos ) {
+                return false;
+            }
+            for ( char & ch : description ) {
+                if ( ch == '\n' ) {
+                    ch = ' ';
+                }
+            }
+            const int32_t width = fheroes2::Text( name, fheroes2::FontType::smallWhite() ).width();
+            report << race << '\t' << static_cast<uint32_t>( id ) << '\t' << labelWidth << '\t' << width << '\t' << name << '\t' << description << '\n';
+            ++checked;
+        }
+    }
+    log << "castle buildings checked " << checked << std::endl;
+    report.close();
+    return checked == 171 && report.good();
+}
+
 // Called only by the isolated workshop test. Use the actual skill cards and the loaded game font.
 static bool workshopSkillReport( Heroes & hero, std::ostream & log )
 {
@@ -167,6 +198,9 @@ static int workshopCheck(Settings & conf)
         const auto & heroes = world.GetKingdom( 1 ).GetHeroes();
         if ( heroes.empty() || !workshopSkillReport( *heroes.front(), log ) ) {
             return 23;
+        }
+        if ( !workshopBuildingReport( log ) ) {
+            return 24;
         }
     }
     log << "PASS" << std::endl;
