@@ -13,6 +13,8 @@
 #include "game_io.h"
 #include "game_mode.h"
 #include "agg_image.h"
+#include "artifact.h"
+#include "spell.h"
 #include "buildinginfo.h"
 #include "castle.h"
 #include "maps_tiles.h"
@@ -542,6 +544,42 @@ static int workshopCheck(Settings & conf)
         if ( !workshopCombatLabelsTest( log ) ) {
             return 34;
         }
+
+        // A separate QA map for the captain, spell book and insufficient ransom dialogs.
+        // Leave the regular scenario and the installed map list untouched.
+        map = Maps::Map_Format::MapFormat{};
+        map.size = 36;
+        map.language = fheroes2::SupportedLanguage::Russian;
+        map.name = "00 Siege QA";
+        map.tiles.resize( 1296 );
+        for ( auto & tile : map.tiles ) {
+            tile.terrainIndex = 68;
+        }
+        Maps::setLastObjectUID( 0 );
+        const int gate = 16 * 36 + 16;
+        put( gate, G::LANDSCAPE_TOWN_BASEMENTS, fheroes2::getTownBasementId( Maps::Ground::GRASS ) );
+        Maps::addObjectToMap( map, gate, G::KINGDOM_TOWNS, 0 );
+        Maps::addObjectToMap( map, gate - 1, G::LANDSCAPE_FLAGS, 2 );
+        Maps::addObjectToMap( map, gate + 1, G::LANDSCAPE_FLAGS, 3 );
+        auto & castle = map.castleMetadata.at( Maps::getLastObjectUID() );
+        castle.customName = loaded.castleMetadata.begin()->second.customName;
+        castle.customBuildings = true;
+        castle.builtBuildings = { BUILD_CASTLE, BUILD_CAPTAIN, BUILD_MAGEGUILD1 };
+        castle.defenderMonsterType[0] = Monster::PEASANT;
+        castle.defenderMonsterCount[0] = 100;
+        put( gate + 72, G::KINGDOM_HEROES, 0 );
+        auto & attacker = map.heroMetadata.at( Maps::getLastObjectUID() );
+        attacker.armyMonsterType[0] = Monster::PALADIN;
+        attacker.armyMonsterCount[0] = 100;
+        attacker.artifact[0] = Artifact::MAGIC_BOOK;
+        attacker.availableSpells = { Spell::HASTE };
+        put( 28 * 36 + 28, G::KINGDOM_HEROES, 7 );
+        map.humanPlayerColors = 1;
+        map.computerPlayerColors = 2;
+        if ( !Maps::updateMapPlayers( map ) || map.availablePlayerColors != 3 || !Maps::Map_Format::saveMap( "../Workshop/SiegeQA.fh2m", map ) ) {
+            return 35;
+        }
+        log << "siege QA map saved" << std::endl;
     }
     log << "PASS" << std::endl;
     return 0;
