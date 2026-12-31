@@ -591,8 +591,7 @@ Castle::CastleDialogReturnValue Castle::OpenDialog( const bool openConstructionW
 
                         case BUILD_SHIPYARD: {
                             const fheroes2::ButtonRestorer exitRestorer( buttonExit );
-                            if ( Dialog::OK == Dialog::BuyBoat( AllowBuyBoat( true ) ) ) {
-                                BuyBoat();
+                            if ( Dialog::OK == Dialog::BuyBoat( *this ) && BuyBoat() ) {
                                 fheroes2::drawResourcePanel( GetKingdom().GetFunds(), display, dialogRoi.getPosition() );
                                 fadeBuilding.StartFadeBuilding( BUILD_SHIPYARD );
                             }

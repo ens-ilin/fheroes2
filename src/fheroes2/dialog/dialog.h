@@ -126,7 +126,8 @@ namespace Dialog
     bool MakeGiftResource( Kingdom & kingdom );
     std::string getTradeOffer( int from, int to, uint32_t rate );
     std::string getTradeRatio( int from, int to, uint32_t rate );
-    int BuyBoat( bool enable );
+    std::string getBoatOrderIssue( const Castle & castle );
+    int BuyBoat( const Castle & castle );
     void ThievesGuild( const bool oracle );
     void GameInfo();
 
