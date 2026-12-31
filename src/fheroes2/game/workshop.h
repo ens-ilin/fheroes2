@@ -14,6 +14,9 @@
 #include "game_mode.h"
 #include "agg_image.h"
 #include "buildinginfo.h"
+#include "castle.h"
+#include "maps_tiles.h"
+#include "mp2.h"
 #include "castle_building_info.h"
 #include "dialog.h"
 #include "icn.h"
@@ -77,6 +80,78 @@ static bool workshopMarketReport( std::ostream & log )
     report.close();
     log << "market rates " << checked << ", trading post equivalent " << fheroes2::tradingPostMarketplaces << std::endl;
     return checked == 378 && report.good() && fheroes2::tradingPostMarketplaces == 3;
+}
+
+// Run last, on the disposable map. Give the test castle a single launch tile.
+static bool workshopShipyardTest( std::ostream & log )
+{
+    Castle port( 16, 20, Race::KNGT );
+    port.SetColor( 2 );
+    Kingdom & kingdom = port.GetKingdom();
+    const Funds cost = PaymentConditions::BuyBoat();
+    const auto rejected = [&]( const std::string & reason ) {
+        const Funds before = kingdom.GetFunds();
+        return !port.AllowBuyBoat( true ) && Dialog::getBoatOrderIssue( port ) == reason && !port.BuyBoat() && kingdom.GetFunds() == before;
+    };
+    if ( cost.wood != 10 || cost.gold != 1000 || port.HasSeaAccess() || !rejected( _( "shipyard|No yard" ) ) ) {
+        return false;
+    }
+
+    log << "shipyard: test launch space and occupied berth" << std::endl;
+    const int32_t index = 22 * world.w() + 16;
+    Maps::Tiles & tile = world.GetTiles( index );
+    const uint16_t land = tile.getTerrainImageIndex();
+    tile.setTerrain( 0, false, false );
+    Maps::Map_Format::CastleMetadata metadata;
+    metadata.customBuildings = true;
+    metadata.builtBuildings = { BUILD_CASTLE, BUILD_SHIPYARD };
+    port.loadFromResurrectionMap( metadata );
+    if ( !port.HasSeaAccess() || port.getTileIndexToPlaceBoat() != index || !port.AllowBuyBoat( false ) ) {
+        return false;
+    }
+    tile.setTerrain( land, false, false );
+    if ( !rejected( _( "shipyard|No space" ) ) ) {
+        return false;
+    }
+    tile.setTerrain( 0, false, false );
+    tile.SetObject( MP2::OBJ_HERO );
+    if ( !rejected( _( "shipyard|Occupied" ) ) ) {
+        return false;
+    }
+    tile.SetObject( MP2::OBJ_NONE );
+
+    log << "shipyard: test resource shortages" << std::endl;
+    const Funds initial = kingdom.GetFunds();
+    kingdom.OddFundsResource( initial );
+    std::string both = _( "shipyard|Need both %{wood} %{gold}" );
+    StringReplace( both, "%{wood}", 10 );
+    StringReplace( both, "%{gold}", 1000 );
+    if ( !port.AllowBuyBoat( false ) || !rejected( both ) ) {
+        return false;
+    }
+    const Funds wood( Resource::WOOD, 1 );
+    const Funds gold( Resource::GOLD, 1 );
+    kingdom.AddFundsResource( cost - wood );
+    std::string needWood = _( "shipyard|Need wood %{wood}" );
+    StringReplace( needWood, "%{wood}", 1 );
+    if ( !rejected( needWood ) ) {
+        return false;
+    }
+    kingdom.AddFundsResource( wood );
+    kingdom.OddFundsResource( gold );
+    std::string needGold = _( "shipyard|Need gold %{gold}" );
+    StringReplace( needGold, "%{gold}", 1 );
+    if ( !rejected( needGold ) ) {
+        return false;
+    }
+    kingdom.AddFundsResource( gold );
+    if ( !Dialog::getBoatOrderIssue( port ).empty() || !port.BuyBoat() || !( kingdom.GetFunds() == Funds{} ) || tile.GetObject() != MP2::OBJ_BOAT
+         || tile.getBoatOwnerColor() != kingdom.GetColor() ) {
+        return false;
+    }
+    kingdom.AddFundsResource( cost );
+    log << "shipyard: paid 10 wood and 1000 gold, check repeat order" << std::endl;
+    return rejected( _( "shipyard|Occupied" ) );
 }
 
 // This advances only the temporary test scenario, after its normal save/load checks.
@@ -443,6 +518,9 @@ static int workshopCheck(Settings & conf)
         }
         if ( !workshopGiftTest( log ) ) {
             return 28;
+        }
+        if ( !workshopShipyardTest( log ) ) {
+            return 31;
         }
     }
     log << "PASS" << std::endl;
