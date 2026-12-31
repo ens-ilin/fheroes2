@@ -45,6 +45,16 @@ for h,t in [('Exit','Exit this menu.'),('Max','Hire all creatures in the town.')
 # The market, guild and spell book assemble dialogs from separate keys.
 for file,items in {
     'dialog_thievesguild': [('Exit','Exit this menu.')],
+    'dialog_buyboat': [('Build a new ship:', 'Resource cost:')],
+    'editor_interface_panel': [('', 'Traversable only by boat.')],
+    'heroes_base': [('',k) for k in (
+        'This spell cannot be cast on a boat.',
+        'This spell can only be cast near an ocean.',
+        'There are no boats available and no ocean adjacent to the hero where this spell will work.',
+        'There are no boats available for this spell.',
+        'There is no ocean adjacent to the hero where this spell will work.')],
+    'campaign_data': [('Stranded', 'Capture the town on the island off the southeast shore in order to construct a boat '
+                       'and travel back towards the mainland. Do not lose the hero Gallavant.')],
     'dialog_marketplace': [('Marketplace',k) for k in (
         'Please inspect our fine wares. If you feel like offering a trade, click on the items you wish to trade with and for.',
         'I can offer you %{count} for 1 unit of %{resfrom}.',
@@ -66,6 +76,10 @@ for file,items in {
     for h,t in items:
         line=v.count('\n',0,v.index('"'+t+'"'))+1
         dialogs.append([file+'.cpp',line,h or '—',ru(h) if h else '—',t,ru(t)])
+# The workshop adds explanations that do not occur in the upstream source archive.
+for key in sorted(k for k in mo._catalog if isinstance(k,str) and k.startswith('shipyard|') and k!='shipyard|Order'):
+    heading={'shipyard|Back':'CANCEL','shipyard|Cost help':'Resource cost:'}.get(key,'shipyard|Order')
+    dialogs.append(['dialog_buyboat.cpp','Мастерская',heading,ru(heading),key,ru(key)])
 # Garrison descriptions are stored in local variables before the popup call.
 v=source('castle_town')
 for mode in ('Spread','Grouped'):

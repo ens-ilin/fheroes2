@@ -84,6 +84,9 @@ screens.update({'../TextRU/tavern-01/'+k+'.png':v for k,v in {
     'main':'Слух недели','story':'У очага','dice':'До семи','rules':'Правила игры',
     'confirm':'Взнос за партию','playing':'Бросок кости','roll2':'Победа и намёк','dark/next-result':'Поражение',
     'dark/main':'Таверна · тёмное оформление'}.items()})
+screens.update({'../TextRU/shipyard-01/'+k+'.png':v for k,v in {
+    'offer':'Постройка верфи','ship':'Заказ корабля','cost-tip':'Плата за корабль','ok-tip':'Посадка на корабль',
+    'blocked':'Занятый причал','dark/shortage':'Нехватка древесины'}.items()})
 skills=out/'Навыки.html'
 page=page.replace('<!--SKILLS-->', '<p><a style="color:#abd9ca" href="Навыки.html">Все 14 навыков героя на трёх уровнях →</a></p>' if skills.is_file() else '')
 page=page.replace('/*READER*/',(out/'reader.js').read_text('utf8')).replace('/*SCREENS*/',json.dumps({k:v for k,v in screens.items() if (out/k).is_file()},ensure_ascii=False))
