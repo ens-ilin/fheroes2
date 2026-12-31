@@ -1047,6 +1047,19 @@ bool workshopCombatLabelsTest( std::ostream & log )
         }
     }
     log << "TEXTBAR: 4 frames, " << checked << " status labels, widest " << widest << "/" << limit << std::endl;
+    int32_t commanderWidth = 0;
+    for ( const char * key : { "Hero's Options", "Captain's Options", "View opposing Hero", "View opposing Captain", "Hero Screen", "Retreat", "Surrender",
+                              "Cast Spell", "combat|Back", "combat|No commander", "combat|Captain stays", "combat|Siege", "No spells to cast.",
+                              "You have already cast a spell this round.",
+                              "The Sphere of Negation artifact is in effect for this battle, disabling all combat spells." } ) {
+        const fheroes2::Text label( _( key ), fheroes2::FontType::normalWhite() );
+        if ( label.empty() || label.width() > limit ) {
+            log << "Invalid commander label " << key << std::endl;
+            return false;
+        }
+        commanderWidth = std::max( commanderWidth, label.width() );
+    }
+    log << "Commander status width " << commanderWidth << "/" << limit << std::endl;
     return checked == 660 && widest <= limit;
 }
 
