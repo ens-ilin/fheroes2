@@ -80,6 +80,7 @@
 #include "tools.h"
 #include "translations.h"
 #include "ui_dialog.h"
+#include "ui_language.h"
 #include "ui_scrollbar.h"
 #include "ui_tool.h"
 #include "ui_window.h"
@@ -89,6 +90,67 @@ class Kingdom;
 
 namespace
 {
+    // The English lettering is part of TEXTBAR. Keep the bevel and use the flat face beside the lettering.
+    bool drawCombatCaption( fheroes2::Sprite & button, const bool skip, const bool pressed )
+    {
+        if ( button.width() != 49 || button.height() != ( skip ? 37 : 18 ) ) {
+            return false;
+        }
+
+        fheroes2::Image mask( button.width(), button.height() );
+        mask.reset();
+        const auto line = [&]( const char * label, const int32_t centerY ) {
+            const fheroes2::Text text( label, fheroes2::FontType::smallWhite() );
+            if ( text.empty() || text.width() > 40 ) {
+                return false;
+            }
+            text.draw( ( mask.width() - text.width() ) / 2, centerY - text.height() / 2, mask );
+            return true;
+        };
+        if ( skip ? ( !line( _( "combat|End" ), 12 ) || !line( _( "combat|Turn" ), 24 ) ) : !line( _( "combat|Auto" ), 9 ) ) {
+            return false;
+        }
+
+        const fheroes2::Rect ink = fheroes2::GetActiveROI( mask );
+        if ( ink.width <= 0 || ink.height <= 0 || ink.width > 40 || ink.height > ( skip ? 27 : 11 ) ) {
+            return false;
+        }
+
+        const int32_t left = ( button.width() - ink.width + 1 ) / 2 - ( pressed ? 1 : 0 );
+        const int32_t top = ( button.height() - ink.height ) / 2 - ( pressed ? 0 : 1 );
+        const uint8_t face = button.image()[button.width() * 3 + 20];
+        fheroes2::Fill( button, 4, skip ? 12 : 3, 41, skip ? 13 : 11, face );
+        const uint8_t brown = fheroes2::GetColorId( 65, 30, 8 );
+        const uint8_t edge = pressed ? fheroes2::GetColorId( 137, 79, 45 ) : fheroes2::GetColorId( 255, 242, 205 );
+        for ( const bool highlight : { true, false } ) {
+            for ( int32_t y = 0; y < ink.height; ++y ) {
+                for ( int32_t x = 0; x < ink.width; ++x ) {
+                    if ( mask.transform()[( y + ink.y ) * mask.width() + ink.x + x] == 0 ) {
+                        const int32_t dy = highlight ? ( pressed ? -1 : 1 ) : 0;
+                        fheroes2::SetPixel( button, left + x, top + y + dy, highlight ? edge : brown );
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
+    void setCombatButton( fheroes2::ButtonSprite & button, const bool skip )
+    {
+        const uint32_t index = skip ? 0 : 4;
+        const fheroes2::Sprite & up = fheroes2::AGG::GetICN( ICN::TEXTBAR, index );
+        const fheroes2::Sprite & down = fheroes2::AGG::GetICN( ICN::TEXTBAR, index + 1 );
+        if ( fheroes2::getCurrentLanguage() == fheroes2::SupportedLanguage::Russian ) {
+            fheroes2::Sprite released = up;
+            fheroes2::Sprite pressed = down;
+            if ( drawCombatCaption( released, skip, false ) && drawCombatCaption( pressed, skip, true ) ) {
+                button.setSprite( released, pressed );
+                return;
+            }
+        }
+        button.setSprite( up, down );
+    }
+
     const int32_t cellYOffset = -9;
 
     const int32_t turnOrderMonsterIconSize = 43; // in both directions.
@@ -925,6 +987,39 @@ bool Battle::OpponentSprite::updateAnimationState()
     return true;
 }
 
+bool workshopCombatLabelsTest( std::ostream & log )
+{
+    for ( const uint32_t frame : { 0U, 1U, 4U, 5U } ) {
+        fheroes2::Sprite button = fheroes2::AGG::GetICN( ICN::TEXTBAR, frame );
+        if ( !drawCombatCaption( button, frame < 2, frame % 2 != 0 ) ) {
+            log << "Invalid TEXTBAR caption " << frame << std::endl;
+            return false;
+        }
+    }
+
+    const int32_t limit = fheroes2::AGG::GetICN( ICN::TEXTBAR, 8 ).width() - 2 * offsetForTextBar;
+    int32_t widest = 0;
+    int checked = 0;
+    for ( int id = Monster::PEASANT; id <= Monster::WATER_ELEMENT; ++id ) {
+        const Monster unit( id );
+        for ( const char * name : { unit.GetName(), unit.GetMultiName() } ) {
+            for ( const char * key : { "View %{monster} info", "Move %{monster} here", "Fly %{monster} here", "Attack %{monster}", "Shoot %{monster}" } ) {
+                std::string message = _( key );
+                StringReplaceWithLowercase( message, "%{monster}", name );
+                if ( std::string( key ) == "Shoot %{monster}" ) {
+                    message += " ";
+                    message += _n( "(1 shot left)", "(%{count} shots left)", 255 );
+                    StringReplace( message, "%{count}", 255 );
+                }
+                widest = std::max( widest, fheroes2::Text( message, fheroes2::FontType::normalWhite() ).width() );
+                ++checked;
+            }
+        }
+    }
+    log << "TEXTBAR: 4 frames, " << checked << " status labels, widest " << widest << "/" << limit << std::endl;
+    return checked == 660 && widest <= limit;
+}
+
 Battle::Status::Status()
     : back1( fheroes2::AGG::GetICN( ICN::TEXTBAR, 8 ) )
     , back2( fheroes2::AGG::GetICN( ICN::TEXTBAR, 9 ) )
@@ -1246,7 +1341,7 @@ Battle::Interface::Interface( Arena & battleArena, const int32_t tileIndex )
     // Shadow that fits the hexagon grid.
     _hexagonGridShadow = DrawHexagonShadow( 4, 1 );
 
-    btn_auto.setICNInfo( ICN::TEXTBAR, 4, 5 );
+    setCombatButton( btn_auto, false );
     btn_settings.setICNInfo( ICN::TEXTBAR, 6, 7 );
 
     // opponents
@@ -1264,7 +1359,7 @@ Battle::Interface::Interface( Arena & battleArena, const int32_t tileIndex )
     btn_auto.setPosition( area.x, satusOffsetY );
     btn_settings.setPosition( area.x, area.y + area.height - settingsRect.height );
 
-    btn_skip.setICNInfo( ICN::TEXTBAR, 0, 1 );
+    setCombatButton( btn_skip, true );
     btn_skip.setPosition( area.x + area.width - btn_skip.area().width, area.y + area.height - btn_skip.area().height );
 
     status.SetPosition( area.x + settingsRect.width, satusOffsetY );
@@ -2858,7 +2953,9 @@ void Battle::Interface::HumanBattleTurn( const Unit & unit, Actions & actions, s
         ButtonSettingsAction();
 
         if ( le.isMouseRightButtonPressed() ) {
-            fheroes2::showStandardTextMessage( _( "System Options" ), _( "Allows you to customize the combat screen." ), Dialog::ZERO );
+            const bool russian = fheroes2::getCurrentLanguage() == fheroes2::SupportedLanguage::Russian;
+            fheroes2::showStandardTextMessage( russian ? _( "combat|Settings" ) : _( "System Options" ), _( "Allows you to customize the combat screen." ),
+                                              Dialog::ZERO );
         }
     }
     else if ( le.isMouseCursorPosInArea( btn_skip.area() ) ) {

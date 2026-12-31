@@ -419,9 +419,9 @@ namespace Battle
         int icn_cbkg;
         int icn_frng;
 
-        fheroes2::Button btn_auto;
+        fheroes2::ButtonSprite btn_auto;
         fheroes2::Button btn_settings;
-        fheroes2::Button btn_skip;
+        fheroes2::ButtonSprite btn_skip;
         Status status;
 
         std::unique_ptr<OpponentSprite> _opponent1;

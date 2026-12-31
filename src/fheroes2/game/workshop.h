@@ -40,6 +40,7 @@ bool workshopRankingsReport( std::ostream & log );
 bool workshopTavernReport( std::ostream & log );
 bool workshopPlayerNamesTest( std::ostream & log );
 bool workshopBattleLabelsTest( std::ostream & log );
+bool workshopCombatLabelsTest( std::ostream & log );
 
 static bool workshopMarketReport( std::ostream & log )
 {
@@ -537,6 +538,9 @@ static int workshopCheck(Settings & conf)
         }
         if ( !workshopBattleLabelsTest( log ) ) {
             return 33;
+        }
+        if ( !workshopCombatLabelsTest( log ) ) {
+            return 34;
         }
     }
     log << "PASS" << std::endl;
