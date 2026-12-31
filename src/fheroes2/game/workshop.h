@@ -551,9 +551,12 @@ static int workshopCheck(Settings & conf)
         map.size = 36;
         map.language = fheroes2::SupportedLanguage::Russian;
         map.name = "00 Siege QA";
-        map.tiles.resize( 1296 );
-        for ( auto & tile : map.tiles ) {
-            tile.terrainIndex = 68;
+        // The loader rejects files under 512 bytes. Reuse the generated grass terrain
+        // without its objects so a uniform field does not compress below that limit.
+        map.tiles.resize( loaded.tiles.size() );
+        for ( size_t i = 0; i < loaded.tiles.size(); ++i ) {
+            map.tiles[i].terrainIndex = loaded.tiles[i].terrainIndex;
+            map.tiles[i].terrainFlag = loaded.tiles[i].terrainFlag;
         }
         Maps::setLastObjectUID( 0 );
         const int gate = 16 * 36 + 16;
@@ -576,7 +579,10 @@ static int workshopCheck(Settings & conf)
         put( 28 * 36 + 28, G::KINGDOM_HEROES, 7 );
         map.humanPlayerColors = 1;
         map.computerPlayerColors = 2;
-        if ( !Maps::updateMapPlayers( map ) || map.availablePlayerColors != 3 || !Maps::Map_Format::saveMap( "../Workshop/SiegeQA.fh2m", map ) ) {
+        const std::string siegeFile = "../Workshop/SiegeQA.fh2m";
+        if ( !Maps::updateMapPlayers( map ) || map.availablePlayerColors != 3 || !Maps::Map_Format::saveMap( siegeFile, map )
+             || !fi.readResurrectionMap( siegeFile, false ) || !Maps::Map_Format::loadMap( siegeFile, loaded ) || loaded.castleMetadata.size() != 1
+             || loaded.heroMetadata.size() != 2 ) {
             return 35;
         }
         log << "siege QA map saved" << std::endl;
