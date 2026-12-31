@@ -95,6 +95,9 @@ screens.update({'../TextRU/knight-01/'+k+'.png':v for k,v in {
 screens.update({'../TextRU/battle-02/'+k+'.png':v for k,v in {
     'setup':'Подготовка к битве','empty':'Армия без героя','select':'Выбор героя','duplicate':'Повторный выбор героя',
     'human':'Игра вдвоём','ai-tip':'Управление ИИ','reset-tip':'Сброс армий','dark/rivals':'Два героя'}.items()})
+screens.update({'../TextRU/combat-01/'+k+'.png':v for k,v in {
+    'field':'Панель боя','auto-tip':'Автобой','skip-tip':'Конец хода отряда','settings':'Настройки боя',
+    'dark/magic-tip':'Магия в автобою','unit':'Очередь ходов','history':'Журнал боя','dark/finish-tip':'Завершение боя'}.items()})
 skills=out/'Навыки.html'
 page=page.replace('<!--SKILLS-->', '<p><a style="color:#abd9ca" href="Навыки.html">Все 14 навыков героя на трёх уровнях →</a></p>' if skills.is_file() else '')
 page=page.replace('/*READER*/',(out/'reader.js').read_text('utf8')).replace('/*SCREENS*/',json.dumps({k:v for k,v in screens.items() if (out/k).is_file()},ensure_ascii=False))

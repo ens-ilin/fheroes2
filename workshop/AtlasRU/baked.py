@@ -82,6 +82,8 @@ pairs('SWAPBTN',0,'EXIT')
 add('SWAPWIN',0,'EXIT')
 pairs('VIEWARMY VIEWARME',1,'DISMISS|EXIT|UPGRADE')
 group='Город, обмен и бой'
+pairs('TEXTBAR',0,'SKIP','готово · текст RU')
+pairs('TEXTBAR',4,'AUTO','готово · текст RU')
 pairs('SURRENDE SURRENDR',0,'ACCEPT|DECLINE')
 pairs('WINCMBBE WINCMBTB',0,'OKAY')
 add('WINLOSE WINLOSEE',0,'OKAY')

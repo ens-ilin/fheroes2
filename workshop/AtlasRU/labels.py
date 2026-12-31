@@ -29,8 +29,12 @@ assert len(labels)-1==s.count('gettext_noop(')-s.count('gettext_noop( text )')
 write('Buttons.csv',labels)
 dialogs=[['Источник','Строка','Заголовок EN','Заголовок RU','Текст EN','Текст RU']]
 for file in ['game_newgame','game_loadgame','game_mainmenu','dialog_game_settings','dialog_graphics_settings','dialog_audio','player_info',
-             'interface_buttons','dialog_system_options','dialog_interface_settings','dialog_adventure','kingdom_overview','heroes_dialog','castle_dialog','castle_town','dialog_recruit']:
+             'interface_buttons','dialog_system_options','dialog_interface_settings','dialog_adventure','kingdom_overview','heroes_dialog','castle_dialog','castle_town','dialog_recruit',
+             'battle_dialogs']:
     v=source(file)
+    if file=='battle_dialogs':
+        # Only the options window, excluding results and hero actions.
+        v=v[:v.index('_( "The enemy has surrendered!" )')]
     literal=r'((?:"(?:\\.|[^"\\])*"\s*)+)'
     pattern=r'showStandardTextMessage\(\s*_\(\s*'+literal+r'\),\s*_\(\s*'+literal+r'\)'
     for m in re.finditer(pattern,v):
@@ -54,6 +58,13 @@ for file,items in {
     'dialog_thievesguild': [('Exit','Exit this menu.')],
     'player_info': [('', '%{color} player')],
     'game_scenarioinfo': [('Okay','Click to accept these settings and start a new game.')],
+    'battle_interface': [('Auto Combat','Allows the computer to fight out the battle for you.'),
+                         ('System Options','Allows you to customize the combat screen.'),
+                         ('Skip','Skips the current creature. The current creature ends its turn and does not get to go again until the next round.'),
+                         ('Message Bar',"Shows the results of individual monster's actions."),
+                         ('','Are you sure you want to enable auto combat?'),
+                         ('','Are you sure you want to interrupt the auto combat?'),
+                         ('','Are you sure you want to finish the battle in auto mode?')],
     'battle_only': [('Start','Start the battle.'),('Reset','Reset to default settings.'),
                     ('Error','Please select another hero.')],
     'dialog_buyboat': [('Build a new ship:', 'Resource cost:')],
@@ -124,6 +135,8 @@ for n,row in enumerate(dialogs):
     heading=row[3]
     if row[0]=='game_mainmenu.cpp':
         heading=overrides.get(row[2],heading)
+    elif row[0]=='battle_interface.cpp' and row[2]=='System Options' and 'combat|Settings' in mo._catalog:
+        heading=ru('combat|Settings')
     elif row[0]=='battle_only.cpp' and row[2] in ('Reset','Error'):
         key='battle|Reset' if row[2]=='Reset' else 'battle|Duplicate'
         if key in mo._catalog:
