@@ -32,16 +32,13 @@ for file in ['game_newgame','game_loadgame','game_mainmenu','dialog_game_setting
              'interface_buttons','dialog_system_options','dialog_interface_settings','dialog_adventure','kingdom_overview','heroes_dialog','castle_dialog','castle_town','dialog_recruit',
              'battle_dialogs']:
     v=source(file)
-    if file=='battle_dialogs':
-        # Keep upstream line numbers for settings and commander tooltips.
-        a=v.index('_( "The enemy has surrendered!" )')
-        b=v.index('int Battle::Arena::DialogBattleHero')
-        v=v[:a]+'\n'*v[a:b].count('\n')+v[b:]
     literal=r'((?:"(?:\\.|[^"\\])*"\s*)+)'
     pattern=r'showStandardTextMessage\(\s*_\(\s*'+literal+r'\),\s*_\(\s*'+literal+r'\)'
     for m in re.finditer(pattern,v):
         if len(m[1])>120 or ');' in m[2]:continue
         h,t=[ast.literal_eval(' '.join(re.findall(r'"(?:\\.|[^"\\])*"',x))) for x in m.groups()]
+        if file=='battle_dialogs' and h=='Okay' and t=='Exit this menu.' and 'result|Next' in mo._catalog:
+            t='result|Next'
         dialogs.append([file+'.cpp',v.count('\n',0,m.start())+1,plain(h),ru(h),plain(t),ru(t)])
 # Player handicap explanations use Text objects, with adjacent literals for the setup help.
 v=source('player_info')
@@ -106,6 +103,22 @@ for file,items in {
         dialogs.append([file+'.cpp',line,h or '—',ru(h) if h else '—',t,ru(t)])
 # Ransom is assembled from a separate title, price and shortage.
 v=source('battle_dialogs')
+# Outcome, ransom, casualties and spoils use separate Text objects.
+start=v.index('_( "The enemy has surrendered!" )')
+end=v.index('int Battle::Arena::DialogBattleHero')
+for m in re.finditer(r'_\(\s*"([^"]+)"\s*\)',v[start:end]):
+    key=m[1]
+    if key in ('Okay','Restart','Exit this menu.','Necromancy!') or key.startswith(('Click to ','Practicing the dark arts')):
+        continue
+    if key=='None':
+        key='result|No losses' if 'result|No losses' in mo._catalog else key
+    line=v.count('\n',0,start+m.start())+1
+    dialogs.append(['battle_dialogs.cpp',line,'—','—',key,ru(key)])
+key='result|%{count} skeleton joins your army.'
+if (key,0) in mo._catalog:
+    for count in (1,2,5,11,21):
+        text=mo.ngettext(key,'result|%{count} skeletons join your army.',count).replace('%{count}',str(count))
+        dialogs.append(['battle_dialogs.cpp','Мастерская','Necromancy!',ru('Necromancy!'),key,plain(text)])
 offer=next(k for k in mo._catalog if isinstance(k,str) and k.startswith('"I will accept your surrender'))
 for h,t in [('%{name} states:',offer),('Captain of %{name} states:',offer),('Surrender','Not enough gold (%{gold})')]:
     line=v.count('\n',0,v.index('"'+(h if t==offer else t)+'"'))+1
