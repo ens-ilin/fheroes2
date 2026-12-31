@@ -13,7 +13,7 @@ def add(names,start,text,count=1,kind='фон',priority='2 · в игре'):
         table.append([name,str(start) if count==1 else f'{start}–{start+count-1}',text,dims,group,kind,priority])
 def pairs(names,start,labels,priority='2 · в игре'):
     for i,text in enumerate(labels.split('|')):add(names,start+i*2,text,2,'пара',priority)
-add('HEROES',0,'Heroes of Might and Magic II · The Succession Wars',priority='готово · слой RU')
+add('HEROES',0,'Heroes of Might and Magic II · The Succession Wars · NEW GAME · LOAD GAME · HIGH SCORES · CREDITS · QUIT',priority='готово · слой RU')
 for i,text in enumerate(['NEW GAME','LOAD GAME','HIGH SCORES','CREDITS','QUIT']):
     add('BTNSHNGL',4*i,text,4,'группа вывески','готово · слой RU')
 group='Новая игра и загрузка'
@@ -38,12 +38,12 @@ group='Редактор'
 add('EDITOR',0,'Heroes of Might and Magic II · EDITOR')
 pairs('BTNEMAIN',0,'NEW MAP|LOAD MAP|CANCEL')
 pairs('BTNENEW',0,'FROM SCRATCH|RANDOM|CANCEL')
-pairs('BTNESIZE',0,'36×36|72×72|108×108|144×144|CANCEL')
+pairs('BTNESIZE',0,'36 X 36|72 X 72|108 X 108|144 X 144|CANCEL')
 pairs('EDITBTNS',14,'UNDO|NEW|SPECS')
 for i,s in enumerate(['Cell Details','Streams','Roads','Erase']):add('EDITPANL',2+i,s)
 pairs('CELLWIN',13,'ADD|EDIT|DELETE')
 for i in range(6):
-    for j,s in enumerate(['N/A','HUM ONLY','COMP ONLY','COMP OR HUM']):add('CELLWIN',19+4*i+j,s,kind='цвет игрока')
+    for j,s in enumerate(['N/A','HUM. ONLY','COMP. ONLY','COMP. OR HUM.']):add('CELLWIN',19+4*i+j,s,kind='цвет игрока')
 pairs('ECPANEL',0,'NEW MAP|LOAD MAP|SAVE MAP|QUIT|CANCEL')
 group='Файлы и настройки'
 pairs('APANEL APANELE',4,'INFO')
@@ -70,7 +70,7 @@ add('CONGRATS',0,'Congratulations')
 pairs('HISCORE',0,'CAMPAIGN|STANDARD|EXIT')
 add('HISCORE',6,'PLAYER · LAND · DAYS · RATING')
 add('HISCORE',7,'PLAYER · LIEGE · DAYS')
-add('HSBKG',0,'LEGENDARY HEROES OF MIGHT & MAGIC II · CAMPAIGN · EXIT')
+add('HSBKG',0,'LEGENDARY HEROES OF MIGHT & MAGIC II · 1–10 · CAMPAIGN · EXIT')
 group='Герой, армия, обзор'
 pairs('HSBTNS',0,'DISMISS|EXIT')
 add('HEROBKG',0,'EXIT')
@@ -99,6 +99,40 @@ pairs('TOWNWIND',20,'RECRUIT')
 add('CASLWIND',0,'EXIT')
 group='Книга заклинаний'
 add('BOOK',5,'EXIT',kind='закладка',priority='готово · слой RU')
+group='Обзор мира'
+panel='1 · сверить фон под кнопками'
+legend=' · town · mine · hero · artifact · resource · EXIT'
+for suffix,title in [('HROS','Heroes'),('MINE','Mines'),('RSRC','Resources'),('RTFX','Artifacts'),
+                     ('TWNS','Towns'),('WRLD','World'),('_ALL','All')]:
+    key=' · W=wood · J=gems · C=crystal · O=ore · S=sulfur · G=gold · M=mercury' if suffix=='RSRC' else ''
+    add(f'VIEW{suffix} EVIW{suffix}',0,'View '+title+key+legend,priority=panel)
+for i,s in enumerate('WMOSCJG'):
+    add('LETTER4 LETTER6 LETTER12',i,s,kind='буква ресурса',priority='1 · сверить с легендой')
+add('VIEWDDOR EVIWDDOR',0,'Select Destination · EXIT',priority=panel)
+add('VIEWPUZL EVIWPUZL',0,'View Puzzle · EXIT',priority=panel)
+group='Герой и награды'
+for name,i in [('HSICONS',1),('EXPMRL',4)]:
+    add(name,i,'EXP',kind='значок опыта',priority='1 · герой и сундук')
+add('PORTMEDI',0,'Standard',kind='портрет',priority=unused)
+group='Выбор сценария'
+for i,s in enumerate(['S','M','L','XL'],26):
+    add('REQUESTS',i,s,kind='размер карты',priority='слой RU при ширине до 15 px')
+group='Метки карты и редактора'
+for i in range(6,42,7):
+    add('MINIHERO',i,'RANDOM HERO',kind='герой',priority=unused)
+for i,s in enumerate(['MON','MON 1','MON 2','MON 3','MON 4','HERO'],66):
+    add('MONS32',i,s,kind='маркер',priority=unused)
+for i,s in [(163,'ART'),(164,'ULT ART'),(167,'ART 1'),(169,'ART 2'),(171,'ART 3')]:
+    add('OBJNARTI',i,s,kind='маркер',priority=unused)
+add('OBJNMUL2',163,'Evnt',kind='маркер',priority=unused)
+add('OBJNRSRC',17,'RES',kind='маркер',priority=unused)
+for i,s in [(7,'RANDOM CASTLE'),(23,'RANDOM TOWN')]:
+    add('OBJNTWRD',i,s,3,'три части',unused)
+for i,s in enumerate('KBSW',8):
+    add('TENT',i,s,kind='буква',priority=unused)
+group='Артефакты'
+for name,i in [('ARTIFACT',40),('ARTFX',39),('OBJNARTI',79)]:
+    add(name,i,'N · E · S · W',kind='компас',priority='условные обозначения')
 assert len(set(tuple(r[:2]) for r in table))==len(table)
 write('Baked.csv',table)
 print(len(table)-1,len(set(r[0] for r in table[1:])))

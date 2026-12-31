@@ -98,6 +98,8 @@ screens.update({'../TextRU/battle-02/'+k+'.png':v for k,v in {
 screens.update({'../TextRU/combat-01/'+k+'.png':v for k,v in {
     'field':'Панель боя','auto-tip':'Автобой','skip-tip':'Конец хода отряда','settings':'Настройки боя',
     'dark/magic-tip':'Магия в автобою','unit':'Очередь ходов','history':'Журнал боя','dark/finish-tip':'Завершение боя'}.items()})
+if (out/'Осмотр.html').is_file():
+    page=page.replace('<!--SKILLS-->', '<p><a style="color:#abd9ca" href="Осмотр.html">Осмотр графики →</a></p><!--SKILLS-->')
 skills=out/'Навыки.html'
 page=page.replace('<!--SKILLS-->', '<p><a style="color:#abd9ca" href="Навыки.html">Все 14 навыков героя на трёх уровнях →</a></p>' if skills.is_file() else '')
 page=page.replace('/*READER*/',(out/'reader.js').read_text('utf8')).replace('/*SCREENS*/',json.dumps({k:v for k,v in screens.items() if (out/k).is_file()},ensure_ascii=False))

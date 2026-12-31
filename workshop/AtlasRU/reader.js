@@ -9,7 +9,7 @@ function openAGG(bytes){
  }
  if(!idx.has('KB.PAL')||!idx.has('BTNNEWGM.ICN'))throw Error('Выберите HEROES2.AGG');
  const [pal,pend]=idx.get('KB.PAL');if(pend-pal!==768)throw Error('Не найдена палитра');
- return function frame(name,num){
+ return function frame(name,num,showEffects=false){
   if(!idx.has(name))throw Error('Нет записи '+name);
   const [a,b]=idx.get(name),n=u16(a),p=a+6+13*num;
   if(num<0||num>=n||p+13>b)throw Error('Нет кадра');
@@ -31,10 +31,15 @@ function openAGG(bytes){
    if(type<128){for(let j=0;j<type;j++)put(mask?10:byte());continue}
    if(mask){x+=type-128;continue}
    if(type<192){x+=type-128;continue}
-   if(type===192){x+=(byte()&3)||byte();continue}
+   if(type===192){
+    const t=byte(),n=(t&3)||byte();
+    if(showEffects&&(t&64)&&(t&60)<56){for(let j=0;j<n;j++)put(21)}else{x+=n}
+    continue
+   }
    const repeat=type===193?byte():type-192,color=byte();
    for(let j=0;j<repeat;j++)put(color);
   }
   return {w,h,rgba};
  }
 }
+if(typeof module!=="undefined"&&module.exports)module.exports={openAGG};
