@@ -99,12 +99,28 @@ namespace
 
         fheroes2::Image mask( button.width(), button.height() );
         mask.reset();
-        const auto line = [&]( const char * label, const int32_t centerY ) {
-            const fheroes2::Text text( label, fheroes2::FontType::smallWhite() );
-            if ( text.empty() || text.width() > 40 ) {
+        const auto line = [&]( const std::string & label, const int32_t centerY ) {
+            // The font advance includes extra space beyond the ink. Use one clear pixel between capitals.
+            const auto glyph = []( const char ch ) -> const fheroes2::Sprite & {
+                return fheroes2::AGG::getChar( static_cast<uint8_t>( ch ), fheroes2::FontType::smallWhite() );
+            };
+            int32_t width = -1;
+            for ( const char ch : label ) {
+                width += fheroes2::GetActiveROI( glyph( ch ) ).width + 1;
+            }
+            if ( width <= 0 || width > 41 ) {
                 return false;
             }
-            text.draw( ( mask.width() - text.width() ) / 2, centerY - text.height() / 2, mask );
+            int32_t x = ( mask.width() - width ) / 2;
+            for ( const char ch : label ) {
+                const fheroes2::Sprite & letter = glyph( ch );
+                const fheroes2::Rect roi = fheroes2::GetActiveROI( letter );
+                if ( roi.width <= 0 || roi.height <= 0 || roi.height > 11 ) {
+                    return false;
+                }
+                fheroes2::Copy( letter, roi.x, roi.y, mask, x, centerY + letter.y() - 5, roi.width, roi.height );
+                x += roi.width + 1;
+            }
             return true;
         };
         if ( skip ? ( !line( _( "combat|End" ), 12 ) || !line( _( "combat|Turn" ), 24 ) ) : !line( _( "combat|Auto" ), 9 ) ) {
@@ -112,7 +128,7 @@ namespace
         }
 
         const fheroes2::Rect ink = fheroes2::GetActiveROI( mask );
-        if ( ink.width <= 0 || ink.height <= 0 || ink.width > 40 || ink.height > ( skip ? 27 : 11 ) ) {
+        if ( ink.width <= 0 || ink.height <= 0 || ink.width > 41 || ink.height > ( skip ? 27 : 11 ) ) {
             return false;
         }
 
@@ -989,6 +1005,16 @@ bool Battle::OpponentSprite::updateAnimationState()
 
 bool workshopCombatLabelsTest( std::ostream & log )
 {
+    for ( const char * key : { "combat|Auto", "combat|End", "combat|Turn" } ) {
+        const std::string label = _( key );
+        log << key << " advance " << fheroes2::Text( label, fheroes2::FontType::smallWhite() ).width() << ", glyphs";
+        for ( const char ch : label ) {
+            const auto & glyph = fheroes2::AGG::getChar( static_cast<uint8_t>( ch ), fheroes2::FontType::smallWhite() );
+            const auto roi = fheroes2::GetActiveROI( glyph );
+            log << " " << roi.width << "x" << roi.height;
+        }
+        log << std::endl;
+    }
     for ( const uint32_t frame : { 0U, 1U, 4U, 5U } ) {
         fheroes2::Sprite button = fheroes2::AGG::GetICN( ICN::TEXTBAR, frame );
         if ( !drawCombatCaption( button, frame < 2, frame % 2 != 0 ) ) {
