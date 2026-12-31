@@ -28,7 +28,7 @@ for m in re.finditer(r'gettext_noop\(\s*(".*?")\s*\)',s):
 assert len(labels)-1==s.count('gettext_noop(')-s.count('gettext_noop( text )')
 write('Buttons.csv',labels)
 dialogs=[['Источник','Строка','Заголовок EN','Заголовок RU','Текст EN','Текст RU']]
-for file in ['game_newgame','game_loadgame','game_mainmenu','dialog_game_settings','dialog_graphics_settings','dialog_audio',
+for file in ['game_newgame','game_loadgame','game_mainmenu','dialog_game_settings','dialog_graphics_settings','dialog_audio','player_info',
              'interface_buttons','dialog_system_options','dialog_interface_settings','dialog_adventure','kingdom_overview','heroes_dialog','castle_dialog','castle_town','dialog_recruit']:
     v=source(file)
     literal=r'((?:"(?:\\.|[^"\\])*"\s*)+)'
@@ -37,6 +37,13 @@ for file in ['game_newgame','game_loadgame','game_mainmenu','dialog_game_setting
         if len(m[1])>120 or ');' in m[2]:continue
         h,t=[ast.literal_eval(' '.join(re.findall(r'"(?:\\.|[^"\\])*"',x))) for x in m.groups()]
         dialogs.append([file+'.cpp',v.count('\n',0,m.start())+1,plain(h),ru(h),plain(t),ru(t)])
+# Player handicap explanations use Text objects, with adjacent literals for the setup help.
+v=source('player_info')
+for h in ('Handicap','No Handicap','Mild Handicap','Severe Handicap'):
+    start=v.index('"'+h+'"')
+    message=re.search(r'_\(\s*'+literal+r'\)',v[start:])
+    t=ast.literal_eval(' '.join(re.findall(r'"(?:\\.|[^"\\])*"',message[1])))
+    dialogs.append(['player_info.cpp',v.count('\n',0,start)+1,h,ru(h),t,ru(t)])
 # The well uses Text objects for both popup strings.
 v=source('castle_well')
 for h,t in [('Exit','Exit this menu.'),('Max','Hire all creatures in the town.')]:
@@ -45,6 +52,7 @@ for h,t in [('Exit','Exit this menu.'),('Max','Hire all creatures in the town.')
 # The market, guild and spell book assemble dialogs from separate keys.
 for file,items in {
     'dialog_thievesguild': [('Exit','Exit this menu.')],
+    'player_info': [('', '%{color} player')],
     'dialog_buyboat': [('Build a new ship:', 'Resource cost:')],
     'editor_interface_panel': [('', 'Traversable only by boat.')],
     'heroes_base': [('',k) for k in (
