@@ -252,7 +252,7 @@
     "View %{monster} info": "Сведения об отряде: %{monster}",
     "Fly %{monster} here": "%{monster}: перелететь сюда",
     "Move %{monster} here": "%{monster}: перейти сюда",
-    "Shoot %{monster}": "Цель выстрела: %{monster}",
+    "Shoot %{monster}": "Цель: %{monster}",
     "Attack %{monster}": "Цель атаки: %{monster}",
     "View Ballista info": "Сведения о баллисте",
     "Enable auto combat": "Включить автобой",
