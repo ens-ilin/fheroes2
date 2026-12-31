@@ -68,6 +68,7 @@
 #include "ui_button.h"
 #include "ui_dialog.h"
 #include "ui_option_item.h"
+#include "ui_language.h"
 #include "ui_text.h"
 #include "ui_tool.h"
 #include "ui_window.h"
@@ -912,6 +913,7 @@ int Battle::Arena::DialogBattleHero( const HeroBase & hero, const bool buttons, 
 
     const int currentColor = GetCurrentColor();
     const bool readonly = currentColor != hero.GetColor() || !buttons;
+    const bool russian = fheroes2::getCurrentLanguage() == fheroes2::SupportedLanguage::Russian;
     const fheroes2::Sprite & dialog = fheroes2::AGG::GetICN( ( conf.isEvilInterfaceEnabled() ? ICN::VGENBKGE : ICN::VGENBKG ), 0 );
 
     const fheroes2::Point dialogShadow( 15, 15 );
@@ -939,6 +941,10 @@ int Battle::Arena::DialogBattleHero( const HeroBase & hero, const bool buttons, 
     StringReplace( str, "%{name}", hero.GetName() );
     StringReplace( str, "%{race}", Race::String( hero.GetRace() ) );
     fheroes2::Text text( str, fheroes2::FontType::smallWhite() );
+    if ( russian ) {
+        // Keep custom names between the ornaments.
+        text.fitToOneRow( pos_rt.width - 50 );
+    }
     fheroes2::Point tp{ pos_rt.x + ( pos_rt.width - text.width() ) / 2, pos_rt.y + 11 };
     text.draw( tp.x, tp.y + 2, display );
 
@@ -1010,7 +1016,31 @@ int Battle::Arena::DialogBattleHero( const HeroBase & hero, const bool buttons, 
 
     display.render( pos_rt );
 
-    std::string statusMessage = _( "Hero's Options" );
+    const char * const overview = russian && readonly ? ( hero.isCaptain() ? _( "View opposing Captain" ) : _( "View opposing Hero" ) )
+                                                     : ( hero.isCaptain() ? _( "Captain's Options" ) : _( "Hero's Options" ) );
+    const char * const backLabel = russian ? _( "combat|Back" ) : _( "Cancel" );
+    // Explain unavailable actions without changing button or hotkey handling.
+    const char * castReason = nullptr;
+    const char * retreatReason = nullptr;
+    const char * surrenderReason = nullptr;
+    if ( russian && !readonly ) {
+        if ( !hero.HaveSpellBook() ) {
+            castReason = _( "No spells to cast." );
+        }
+        else if ( isSpellcastDisabled() ) {
+            castReason = _( "The Sphere of Negation artifact is in effect for this battle, disabling all combat spells." );
+        }
+        else if ( hero.Modes( Heroes::SPELLCASTED ) ) {
+            castReason = _( "You have already cast a spell this round." );
+        }
+        if ( !btnRetreat.isEnabled() ) {
+            retreatReason = hero.isCaptain() ? _( "combat|Captain stays" ) : _( "combat|Siege" );
+        }
+        if ( !btnSurrender.isEnabled() ) {
+            surrenderReason = hero.isCaptain() ? _( "combat|Captain stays" ) : _( "combat|No commander" );
+        }
+    }
+    std::string statusMessage = overview;
 
     LocalEvent & le = LocalEvent::Get();
     while ( le.HandleEvents() && !result ) {
@@ -1022,28 +1052,25 @@ int Battle::Arena::DialogBattleHero( const HeroBase & hero, const bool buttons, 
         if ( buttons ) {
             // The Cast Spell is available for a hero and a captain.
             if ( le.isMouseCursorPosInArea( btnCast.area() ) && currentColor == hero.GetColor() ) {
-                statusMessage = _( "Cast Spell" );
+                statusMessage = castReason ? castReason : _( "Cast Spell" );
             }
             // The retreat is available during a player's turn only. A captain cannot retreat.
-            else if ( le.isMouseCursorPosInArea( btnRetreat.area() ) && currentColor == hero.GetColor() && !hero.isCaptain() ) {
-                statusMessage = _( "Retreat" );
+            else if ( le.isMouseCursorPosInArea( btnRetreat.area() ) && !readonly && ( russian || !hero.isCaptain() ) ) {
+                statusMessage = retreatReason ? retreatReason : _( "Retreat" );
             }
             // The surrender is available during a player's turn only. A captain cannot surrender.
-            else if ( le.isMouseCursorPosInArea( btnSurrender.area() ) && currentColor == hero.GetColor() && !hero.isCaptain() ) {
-                statusMessage = _( "Surrender" );
+            else if ( le.isMouseCursorPosInArea( btnSurrender.area() ) && !readonly && ( russian || !hero.isCaptain() ) ) {
+                statusMessage = surrenderReason ? surrenderReason : _( "Surrender" );
             }
             else if ( le.isMouseCursorPosInArea( btnClose.area() ) ) {
-                statusMessage = _( "Cancel" );
+                statusMessage = backLabel;
             }
             // The Hero Screen is available for a Hero only (not Captain) and when UI is not read-only.
             else if ( le.isMouseCursorPosInArea( portraitArea ) && actionHero != nullptr && actionHero->isHeroes() && !readonly ) {
                 statusMessage = _( "Hero Screen" );
             }
-            else if ( hero.isCaptain() ) {
-                statusMessage = _( "Captain's Options" );
-            }
             else {
-                statusMessage = _( "Hero's Options" );
+                statusMessage = overview;
             }
         }
         else {
@@ -1079,7 +1106,16 @@ int Battle::Arena::DialogBattleHero( const HeroBase & hero, const bool buttons, 
             fheroes2::fadeInDisplay( _interface->GetInterfaceRoi(), !display.isDefaultSize() );
         }
 
-        if ( le.isMouseRightButtonPressedInArea( btnCast.area() ) && currentColor == hero.GetColor() ) {
+        if ( castReason && le.isMouseRightButtonPressedInArea( btnCast.area() ) ) {
+            fheroes2::showStandardTextMessage( _( "Cast Spell" ), castReason, Dialog::ZERO );
+        }
+        else if ( retreatReason && le.isMouseRightButtonPressedInArea( btnRetreat.area() ) ) {
+            fheroes2::showStandardTextMessage( _( "Retreat" ), retreatReason, Dialog::ZERO );
+        }
+        else if ( surrenderReason && le.isMouseRightButtonPressedInArea( btnSurrender.area() ) ) {
+            fheroes2::showStandardTextMessage( _( "Surrender" ), surrenderReason, Dialog::ZERO );
+        }
+        else if ( le.isMouseRightButtonPressedInArea( btnCast.area() ) && currentColor == hero.GetColor() ) {
             fheroes2::showStandardTextMessage(
                 _( "Cast Spell" ), _( "Cast a magical spell. You may only cast one spell per combat round. The round is reset when every creature has had a turn." ),
                 Dialog::ZERO );
@@ -1100,7 +1136,7 @@ int Battle::Arena::DialogBattleHero( const HeroBase & hero, const bool buttons, 
             fheroes2::showStandardTextMessage( _( "Hero Screen" ), _( "Open Hero Screen to view full information about the hero." ), Dialog::ZERO );
         }
         else if ( le.isMouseRightButtonPressedInArea( btnClose.area() ) ) {
-            fheroes2::showStandardTextMessage( _( "Cancel" ), _( "Return to the battle." ), Dialog::ZERO );
+            fheroes2::showStandardTextMessage( backLabel, _( "Return to the battle." ), Dialog::ZERO );
         }
 
         if ( statusMessage != status.GetMessage() ) {
@@ -1185,7 +1221,11 @@ bool Battle::DialogBattleSurrender( const HeroBase & hero, uint32_t cost, Kingdo
     std::string str = hero.isCaptain() ? _( "Captain of %{name} states:" ) : _( "%{name} states:" );
     StringReplace( str, "%{name}", hero.GetName() );
 
-    const fheroes2::Text text( str, fheroes2::FontType::normalWhite() );
+    fheroes2::Text text( str, fheroes2::FontType::normalWhite() );
+    if ( fheroes2::getCurrentLanguage() == fheroes2::SupportedLanguage::Russian && text.width() > 275 ) {
+        text.set( str, fheroes2::FontType::smallWhite() );
+        text.fitToOneRow( 275 );
+    }
     text.draw( pos_rt.x + 312 - text.width() / 2, pos_rt.y + 32, display );
 
     str = _( "\"I will accept your surrender and grant you and your troops safe passage for the price of %{price} gold.\"" );
