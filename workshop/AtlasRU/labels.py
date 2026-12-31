@@ -33,8 +33,10 @@ for file in ['game_newgame','game_loadgame','game_mainmenu','dialog_game_setting
              'battle_dialogs']:
     v=source(file)
     if file=='battle_dialogs':
-        # Only the options window, excluding results and hero actions.
-        v=v[:v.index('_( "The enemy has surrendered!" )')]
+        # Keep upstream line numbers for settings and commander tooltips.
+        a=v.index('_( "The enemy has surrendered!" )')
+        b=v.index('int Battle::Arena::DialogBattleHero')
+        v=v[:a]+'\n'*v[a:b].count('\n')+v[b:]
     literal=r'((?:"(?:\\.|[^"\\])*"\s*)+)'
     pattern=r'showStandardTextMessage\(\s*_\(\s*'+literal+r'\),\s*_\(\s*'+literal+r'\)'
     for m in re.finditer(pattern,v):
@@ -58,7 +60,11 @@ for file,items in {
     'dialog_thievesguild': [('Exit','Exit this menu.')],
     'player_info': [('', '%{color} player')],
     'game_scenarioinfo': [('Okay','Click to accept these settings and start a new game.')],
-    'battle_interface': [('Auto Combat','Allows the computer to fight out the battle for you.'),
+    'battle_arena': [('Cast Spell','You have already cast a spell this round.'),
+                     ('Cast Spell','The Sphere of Negation artifact is in effect for this battle, disabling all combat spells.')],
+    'battle_interface': [('Retreat','Are you sure you want to retreat?'),('Retreat','Retreat disabled'),
+                         ('Surrender','Surrender disabled'),('Cast Spell','No spells to cast.'),
+                         ('Auto Combat','Allows the computer to fight out the battle for you.'),
                          ('System Options','Allows you to customize the combat screen.'),
                          ('Skip','Skips the current creature. The current creature ends its turn and does not get to go again until the next round.'),
                          ('Message Bar',"Shows the results of individual monster's actions."),
@@ -98,6 +104,15 @@ for file,items in {
     for h,t in items:
         line=v.count('\n',0,v.index('"'+t+'"'))+1
         dialogs.append([file+'.cpp',line,h or '—',ru(h) if h else '—',t,ru(t)])
+# Ransom is assembled from a separate title, price and shortage.
+v=source('battle_dialogs')
+offer=next(k for k in mo._catalog if isinstance(k,str) and k.startswith('"I will accept your surrender'))
+for h,t in [('%{name} states:',offer),('Captain of %{name} states:',offer),('Surrender','Not enough gold (%{gold})')]:
+    line=v.count('\n',0,v.index('"'+(h if t==offer else t)+'"'))+1
+    dialogs.append(['battle_dialogs.cpp',line,h,ru(h),t,ru(t)])
+for h,t in [('Retreat','combat|Siege'),('Surrender','combat|No commander'),("Captain's Options",'combat|Captain stays')]:
+    if t in mo._catalog:
+        dialogs.append(['battle_dialogs.cpp','Мастерская',h,ru(h),t,ru(t)])
 # The workshop adds explanations that do not occur in the upstream source archive.
 for heading,body in [('Hot Seat','battle|Hot seat'),('battle|No hero','battle|Empty help'),
                      ('','battle|Portrait help'),('battle|Player','battle|Player help'),
@@ -135,6 +150,8 @@ for n,row in enumerate(dialogs):
     heading=row[3]
     if row[0]=='game_mainmenu.cpp':
         heading=overrides.get(row[2],heading)
+    elif row[0]=='battle_dialogs.cpp' and row[4]=='Return to the battle.' and 'combat|Back' in mo._catalog:
+        heading=ru('combat|Back')
     elif row[0]=='battle_interface.cpp' and row[2]=='System Options' and 'combat|Settings' in mo._catalog:
         heading=ru('combat|Settings')
     elif row[0]=='battle_only.cpp' and row[2] in ('Reset','Error'):
