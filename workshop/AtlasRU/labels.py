@@ -53,6 +53,7 @@ for h,t in [('Exit','Exit this menu.'),('Max','Hire all creatures in the town.')
 for file,items in {
     'dialog_thievesguild': [('Exit','Exit this menu.')],
     'player_info': [('', '%{color} player')],
+    'game_scenarioinfo': [('Okay','Click to accept these settings and start a new game.')],
     'dialog_buyboat': [('Build a new ship:', 'Resource cost:')],
     'editor_interface_panel': [('', 'Traversable only by boat.')],
     'heroes_base': [('',k) for k in (

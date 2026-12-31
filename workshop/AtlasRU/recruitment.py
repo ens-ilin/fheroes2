@@ -10,6 +10,8 @@ def main(folder):
     with (folder/'files/lang/ru.mo').open('rb') as f:
         translate=gettext.GNUTranslations(f).gettext
     classes={1:'Knight',2:'Barbarian',4:'Sorceress',8:'Warlock',16:'Wizard',32:'Necromancer'}
+    if translate('faction|Knights')!='faction|Knights':
+        classes[1]='faction|Knights'
     resources={'wood':'дерево','mercury':'ртуть','ore':'руда','sulfur':'сера','crystal':'кристаллы','gems':'самоцветы'}
     with (folder/'recruitment.tsv').open(encoding='utf-8-sig',newline='') as f:
         rows=list(csv.DictReader(f,delimiter='\t',quoting=csv.QUOTE_NONE))
