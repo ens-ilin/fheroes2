@@ -24,6 +24,7 @@
 #include <array>
 #include <cassert>
 #include <cstdint>
+#include <ostream>
 #include <string>
 #include <string_view>
 
@@ -113,6 +114,45 @@ namespace
         }
         text.draw( area.x + 2 + ( available - text.width() ) / 2, area.y + 1, output );
     }
+}
+
+// Called only by the workshop's disposable scenario.
+bool workshopPlayerNamesTest( std::ostream & log )
+{
+    const fheroes2::Sprite & icon = fheroes2::AGG::GetICN( ICN::NGEXTRA, 3 );
+    const int32_t available = icon.width() - 4;
+    for ( const int color : { Color::BLUE, Color::GREEN, Color::RED, Color::YELLOW, Color::ORANGE, Color::PURPLE } ) {
+        Player player( color );
+        const std::string original = player.GetDefaultName();
+        const NamePlate * plate = narrowColorName( player, original );
+        const int32_t width = fheroes2::Text( original, fheroes2::FontType::smallWhite() ).width();
+        const int32_t printed = plate ? static_cast<int32_t>( plate->front().size() ) : width;
+        if ( printed > available || ( width > available ) != ( plate != nullptr ) ) {
+            return false;
+        }
+        if ( plate && !std::all_of( plate->begin(), plate->end(), [plate]( const auto row ) { return row.size() == plate->front().size(); } ) ) {
+            return false;
+        }
+        log << "player label " << color << " width " << width << " drawn " << printed << " limit " << available << std::endl;
+        fheroes2::Image canvas( icon.width() + 4, 16 );
+        for ( const std::string & nickname : { original, std::string( "Player_0123456789" ),
+                                              std::string( Color::String( color == Color::ORANGE ? Color::PURPLE : Color::ORANGE ) ) } ) {
+            player.SetName( nickname );
+            canvas.fill( 0 );
+            drawPlayerName( player, { 2, 2, icon.width(), 10 }, canvas );
+            if ( player.GetName() != nickname || ( nickname != original && narrowColorName( player, nickname ) ) ) {
+                return false;
+            }
+            for ( int32_t y = 0; y < canvas.height(); ++y ) {
+                for ( int32_t x = 0; x < canvas.width(); ++x ) {
+                    if ( ( x < 2 || x >= 2 + icon.width() || y < 2 || y > 12 ) && canvas.image()[y * canvas.width() + x] != 0 ) {
+                        return false;
+                    }
+                }
+            }
+        }
+    }
+    return true;
 }
 
 void Interface::PlayersInfo::UpdateInfo( Players & players, const fheroes2::Point & playerTypeOffset, const fheroes2::Point & classOffset )
