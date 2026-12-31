@@ -56,6 +56,7 @@
 #include "game_hotkeys.h"
 #include "gamedefs.h"
 #include "ground.h"
+#include "heroes.h"
 #include "heroes_base.h"
 #include "icn.h"
 #include "interface_list.h"
@@ -75,6 +76,7 @@
 #include "rand.h"
 #include "screen.h"
 #include "settings.h"
+#include "spell.h"
 #include "spell_book.h"
 #include "timing.h"
 #include "tools.h"
@@ -195,6 +197,20 @@ namespace
     const int32_t battleLogLastElementOffset{ 4 };
 
     const int32_t battleLogElementWidth{ fheroes2::Display::DEFAULT_WIDTH - 32 - 16 };
+
+    // Keep the entire Russian spell target visible when the normal font would clip it.
+    void fitBattleLine( fheroes2::Text & text, const int32_t width )
+    {
+        if ( fheroes2::getCurrentLanguage() == fheroes2::SupportedLanguage::Russian && text.width() > width ) {
+            text.set( text.text(), fheroes2::FontType::smallWhite() );
+        }
+        text.fitToOneRow( width );
+    }
+
+    int32_t battleLineOffset( const fheroes2::Text & text )
+    {
+        return ( battleLogElementHeight - text.height() ) / 2;
+    }
 
     struct LightningPoint
     {
@@ -513,9 +529,9 @@ namespace Battle
         void RedrawItem( const std::string & str, int32_t px, int32_t py, bool /* unused */ ) override
         {
             fheroes2::Text text( str, fheroes2::FontType::normalWhite() );
-            text.fitToOneRow( battleLogElementWidth );
+            fitBattleLine( text, battleLogElementWidth );
 
-            text.draw( px, py, fheroes2::Display::instance() );
+            text.draw( px, py + battleLineOffset( text ), fheroes2::Display::instance() );
         }
 
         void RedrawBackground( const fheroes2::Point & /* unused*/ ) override
@@ -1060,6 +1076,46 @@ bool workshopCombatLabelsTest( std::ostream & log )
         commanderWidth = std::max( commanderWidth, label.width() );
     }
     log << "Commander status width " << commanderWidth << "/" << limit << std::endl;
+    // Stress the formatter with the widest built-in name, even for combinations outside normal play.
+    std::string caster;
+    int32_t maxName = 0;
+    for ( int id = Heroes::LORDKILBURN; id <= Heroes::JARKONAS; ++id ) {
+        const char * name = _( Heroes::GetName( id ) );
+        const int32_t width = fheroes2::Text( name, fheroes2::FontType::smallWhite() ).width();
+        if ( width > maxName ) {
+            maxName = width;
+            caster = name;
+        }
+    }
+    int casts = 0;
+    int32_t maxCast = 0;
+    for ( int sid = Spell::FIREBALL; sid < Spell::RANDOM; ++sid ) {
+        const Spell spell( sid );
+        if ( !spell.isCombat() ) {
+            continue;
+        }
+        for ( int id = Monster::PEASANT; id <= Monster::WATER_ELEMENT; ++id ) {
+            const Monster unit( id );
+            for ( const char * name : { unit.GetName(), unit.GetMultiName() } ) {
+                std::string msg = _( "%{name} casts %{spell} on the %{troop}." );
+                StringReplaceWithLowercase( msg, "%{troop}", name );
+                StringReplace( msg, "%{name}", caster );
+                StringReplace( msg, "%{spell}", spell.GetName() );
+                fheroes2::Text label( msg, fheroes2::FontType::normalWhite() );
+                fitBattleLine( label, limit );
+                if ( label.text() != msg || label.width() > limit ) {
+                    log << "Clipped spell status: " << msg << std::endl;
+                    return false;
+                }
+                maxCast = std::max( maxCast, label.width() );
+                ++casts;
+            }
+        }
+    }
+    log << "Spell messages " << casts << ", widest " << maxCast << "/" << limit << std::endl;
+    if ( casts == 0 || caster.empty() ) {
+        return false;
+    }
     return checked == 660 && widest <= limit;
 }
 
@@ -1082,8 +1138,7 @@ void Battle::Status::SetMessage( const std::string & messageString, const bool t
 {
     if ( top ) {
         _upperText.set( messageString, fheroes2::FontType::normalWhite() );
-        // The text cannot go beyond the text area so it is important to truncate it when necessary.
-        _upperText.fitToOneRow( back1.width() - offsetForTextBar * 2 );
+        fitBattleLine( _upperText, back1.width() - offsetForTextBar * 2 );
 
         if ( listlog ) {
             listlog->AddMessage( messageString );
@@ -1091,8 +1146,7 @@ void Battle::Status::SetMessage( const std::string & messageString, const bool t
     }
     else if ( messageString != _lastMessage ) {
         _lowerText.set( messageString, fheroes2::FontType::normalWhite() );
-        // The text cannot go beyond the text area so it is important to truncate it when necessary.
-        _lowerText.fitToOneRow( back1.width() - offsetForTextBar * 2 );
+        fitBattleLine( _lowerText, back1.width() - offsetForTextBar * 2 );
 
         _lastMessage = messageString;
     }
@@ -1106,11 +1160,11 @@ void Battle::Status::Redraw( fheroes2::Image & output ) const
     fheroes2::Display & display = fheroes2::Display::instance();
 
     if ( !_upperText.empty() ) {
-        _upperText.draw( x + ( back1.width() - _upperText.width() ) / 2, y + 4, display );
+        _upperText.draw( x + ( back1.width() - _upperText.width() ) / 2, y + 4 + battleLineOffset( _upperText ), display );
     }
 
     if ( !_lowerText.empty() ) {
-        _lowerText.draw( x + ( back2.width() - _lowerText.width() ) / 2, y + back1.height(), display );
+        _lowerText.draw( x + ( back2.width() - _lowerText.width() ) / 2, y + back1.height() + battleLineOffset( _lowerText ), display );
     }
 }
 
