@@ -253,6 +253,9 @@
     ]
   },
   "text": {
+    "%{name} casts %{spell} on the %{troop}.": "%{name}: \"%{spell}\" (%{troop}).",
+    "%{name} casts %{spell}.": "%{name}: \"%{spell}\".",
+    "Cast %{spell} on %{monster}": "\"%{spell}\" (цель: %{monster})",
     "%{name} the %{race}": "%{name} (%{race})",
     "Captain of %{name}": "Капитан замка \"%{name}\"",
     "Hero's Options": "Действия героя",
