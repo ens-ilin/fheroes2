@@ -105,6 +105,11 @@ screens.update({'../TextRU/combat-hero-02/'+k+'.png':v for k,v in {
 screens.update({'../TextRU/combat-hero-05/siege/'+k+'.png':v for k,v in {
     'captain':'Капитан противника','shortage':'Не хватает золота на выкуп','book':'Книга в бою',
     'spell':'Цель заклинания','round':'Повторное заклинание','log':'Заклинание в журнале'}.items()})
+screens.update({'../TextRU/combat-result-02/'+k+'.png':v for k,v in {
+    'ransom':'Выкуп и опыт','accept':'Принять итог боя','replay':'Переиграть бой вручную',
+    'manual':'Осада после повтора','replayed':'Итог повторного боя','decision':'Сдача за выкуп',
+    'dark/decision':'Отступление героя','dark/result':'Потери в бою','dark/loot':'Захваченный артефакт',
+    'dark/info':'Свойства трофея','dark/ultimate':'Исчезновение артефакта','dark/skeletons':'Некромантия после боя'}.items()})
 if (out/'Осмотр.html').is_file():
     page=page.replace('<!--SKILLS-->', '<p><a style="color:#abd9ca" href="Осмотр.html">Осмотр графики →</a></p><!--SKILLS-->')
 skills=out/'Навыки.html'

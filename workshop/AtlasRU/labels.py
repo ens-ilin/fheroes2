@@ -37,7 +37,8 @@ for file in ['game_newgame','game_loadgame','game_mainmenu','dialog_game_setting
     for m in re.finditer(pattern,v):
         if len(m[1])>120 or ');' in m[2]:continue
         h,t=[ast.literal_eval(' '.join(re.findall(r'"(?:\\.|[^"\\])*"',x))) for x in m.groups()]
-        if file=='battle_dialogs' and h=='Okay' and t=='Exit this menu.' and 'result|Next' in mo._catalog:
+        if (file=='battle_dialogs' and h=='Okay' and t=='Exit this menu.' and 'result|Next' in mo._catalog
+                and v.index('bool Battle::Arena::DialogBattleSummary') < m.start() < v.index('int Battle::Arena::DialogBattleHero')):
             t='result|Next'
         dialogs.append([file+'.cpp',v.count('\n',0,m.start())+1,plain(h),ru(h),plain(t),ru(t)])
 # Player handicap explanations use Text objects, with adjacent literals for the setup help.
