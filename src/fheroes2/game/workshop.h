@@ -43,6 +43,7 @@ bool workshopTavernReport( std::ostream & log );
 bool workshopPlayerNamesTest( std::ostream & log );
 bool workshopBattleLabelsTest( std::ostream & log );
 bool workshopCombatLabelsTest( std::ostream & log );
+bool workshopBattleResultsTest( std::ostream & log );
 
 static bool workshopMarketReport( std::ostream & log )
 {
@@ -545,6 +546,10 @@ static int workshopCheck(Settings & conf)
             return 34;
         }
 
+        if ( !workshopBattleResultsTest( log ) ) {
+            return 36;
+        }
+
         // A separate QA map for the captain, spell book and insufficient ransom dialogs.
         // Leave the regular scenario and the installed map list untouched.
         map = Maps::Map_Format::MapFormat{};
@@ -586,6 +591,23 @@ static int workshopCheck(Settings & conf)
             return 35;
         }
         log << "siege QA map saved" << std::endl;
+
+        // A field battle with a regular and an ultimate artifact, followed by necromancy.
+        map.name = "00 Loot QA";
+        attacker.secondarySkill[0] = Skill::Secondary::NECROMANCY;
+        attacker.secondarySkillLevel[0] = Skill::Level::EXPERT;
+        put( gate + 36, G::KINGDOM_HEROES, 7 );
+        auto & rival = map.heroMetadata.at( Maps::getLastObjectUID() );
+        rival.armyMonsterType[0] = Monster::PEASANT;
+        rival.armyMonsterCount[0] = 70;
+        rival.artifact[0] = Artifact::MEDAL_VALOR;
+        rival.artifact[1] = Artifact::ULTIMATE_SWORD;
+        const std::string lootFile = "../Workshop/LootQA.fh2m";
+        if ( !Maps::updateMapPlayers( map ) || !Maps::Map_Format::saveMap( lootFile, map ) || !fi.readResurrectionMap( lootFile, false )
+             || !Maps::Map_Format::loadMap( lootFile, loaded ) || loaded.heroMetadata.size() != 3 ) {
+            return 37;
+        }
+        log << "loot QA map saved" << std::endl;
     }
     log << "PASS" << std::endl;
     return 0;

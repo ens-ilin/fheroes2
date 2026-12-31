@@ -24,6 +24,7 @@
 #include <cassert>
 #include <cstdint>
 #include <memory>
+#include <ostream>
 #include <queue>
 #include <string>
 #include <utility>
@@ -492,6 +493,79 @@ void Battle::GetSummaryParams( const uint32_t res1, const uint32_t res2, const H
     }
 }
 
+namespace
+{
+    std::string necromancyMessage( const uint32_t raiseCount )
+    {
+        if ( fheroes2::getCurrentLanguage() == fheroes2::SupportedLanguage::Russian ) {
+            std::string msg = _n( "result|%{count} skeleton joins your army.", "result|%{count} skeletons join your army.", raiseCount );
+            StringReplace( msg, "%{count}", raiseCount );
+            return msg;
+        }
+
+        const Monster mons( Monster::SKELETON );
+        std::string msg = _( "Practicing the dark arts of necromancy, you are able to raise %{count} of the enemy's dead to return under your service as %{monster}." );
+        StringReplace( msg, "%{count}", raiseCount );
+        StringReplace( msg, "%{monster}", mons.GetPluralName( raiseCount ) );
+        return msg;
+    }
+}
+
+bool workshopBattleResultsTest( std::ostream & log )
+{
+    const int32_t width = bsTextWidth + 32 - 22;
+    const auto height = [width]( const std::string & text ) {
+        return text.empty() ? 0 : fheroes2::Text( text, fheroes2::FontType::normalWhite() ).height( width );
+    };
+    int cases = 0;
+    int32_t maxHeight = 0;
+    const auto check = [&]( const HeroBase * hero, uint32_t own, uint32_t enemy ) {
+        LoopedAnimationSequence sequence;
+        std::string title, ransom, experience;
+        Battle::GetSummaryParams( own, enemy, hero, 2147483647U, 2147483647U, sequence, title, ransom, experience );
+        const bool won = ( own & Battle::RESULT_WINS ) != 0;
+        if ( title.empty() || ( !ransom.empty() != ( won && enemy == Battle::RESULT_SURRENDER ) ) || ( !experience.empty() != ( won && hero != nullptr ) ) ) {
+            return false;
+        }
+        ++cases;
+        const int32_t h = height( title ) + height( ransom ) + height( experience );
+        if ( h > maxHeight ) {
+            maxHeight = h;
+        }
+        return h <= 96;
+    };
+    for ( int id = Heroes::LORDKILBURN; id <= Heroes::JARKONAS; ++id ) {
+        const Heroes hero( id, Race::KNGT );
+        for ( const auto result : { Battle::RESULT_LOSS, Battle::RESULT_RETREAT, Battle::RESULT_SURRENDER } ) {
+            if ( !check( &hero, result, Battle::RESULT_WINS ) || !check( &hero, Battle::RESULT_WINS, result ) ) {
+                return false;
+            }
+        }
+    }
+    if ( !check( nullptr, Battle::RESULT_LOSS, Battle::RESULT_WINS ) || !check( nullptr, Battle::RESULT_WINS, Battle::RESULT_SURRENDER ) ) {
+        return false;
+    }
+    log << "Battle results " << cases << ", max height " << maxHeight << "/96" << std::endl;
+    for ( int id = Artifact::ULTIMATE_BOOK; id <= Artifact::GOLDEN_GOOSE; ++id ) {
+        for ( const char * key : { "As you reach for the %{name}, it mysteriously disappears.", "As your enemy reaches for the %{name}, it mysteriously disappears." } ) {
+            std::string msg = _( key );
+            StringReplace( msg, "%{name}", Artifact( id ).GetName() );
+            if ( height( msg ) > 66 ) {
+                return false;
+            }
+        }
+    }
+    for ( const uint32_t count : { 1U, 2U, 5U, 11U, 21U, 24U, 111U, 2147483647U } ) {
+        const std::string msg = necromancyMessage( count );
+        if ( msg.find( std::to_string( count ) ) == std::string::npos || msg.find( "skeleton" ) != std::string::npos
+             || fheroes2::Text( msg, fheroes2::FontType::normalWhite() ).height( bsTextWidth - 33 ) > 119 ) {
+            return false;
+        }
+    }
+    log << "Ultimate artifacts and necromancy PASS" << std::endl;
+    return true;
+}
+
 // Returns true if player wants to restart the battle
 bool Battle::Arena::DialogBattleSummary( const Result & res, const std::vector<Artifact> & artifacts, const bool allowToRestart ) const
 {
@@ -519,6 +593,8 @@ bool Battle::Arena::DialogBattleSummary( const Result & res, const std::vector<A
     const fheroes2::Rect & roi( background.activeArea() );
     const fheroes2::Rect animationRoi( roi.x + ( ( roi.width - animationBorderRoi.width ) / 2 ) + 4, roi.y + 21, animationBorderRoi.width, animationBorderRoi.height );
     Copy( originalBorderImage, animationBorderRoi.x, animationBorderRoi.y, display, animationRoi.x - 4, animationRoi.y - 4, animationRoi.width, animationRoi.height );
+
+    const bool russian = fheroes2::getCurrentLanguage() == fheroes2::SupportedLanguage::Russian;
 
     // Setup summary texts according to results and get the corresponding animation sequence.
     std::string surrenderText;
@@ -615,7 +691,7 @@ bool Battle::Arena::DialogBattleSummary( const Result & res, const std::vector<A
         Army::drawSingleDetailedMonsterLine( killed1, summaryRoi.x + 13, casualtiesOffsetY + 36, roi.width - 47 );
     }
     else {
-        text.set( _( "None" ), casualtiesFont );
+        text.set( russian ? _( "result|No losses" ) : _( "None" ), casualtiesFont );
         text.draw( summaryRoi.x + ( summaryRoi.width - text.width() ) / 2, casualtiesOffsetY + 30, display );
     }
 
@@ -627,7 +703,7 @@ bool Battle::Arena::DialogBattleSummary( const Result & res, const std::vector<A
         Army::drawSingleDetailedMonsterLine( killed2, summaryRoi.x + 13, casualtiesOffsetY + 96, roi.width - 47 );
     }
     else {
-        text.set( _( "None" ), casualtiesFont );
+        text.set( russian ? _( "result|No losses" ) : _( "None" ), casualtiesFont );
         text.draw( summaryRoi.x + ( summaryRoi.width - text.width() ) / 2, casualtiesOffsetY + 90, display );
     }
 
@@ -794,7 +870,7 @@ bool Battle::Arena::DialogBattleSummary( const Result & res, const std::vector<A
                     break;
                 }
                 else if ( le.isMouseRightButtonPressedInArea( buttonOk.area() ) ) {
-                    fheroes2::showStandardTextMessage( _( "Okay" ), _( "Exit this menu." ), Dialog::ZERO );
+                    fheroes2::showStandardTextMessage( _( "Okay" ), russian ? _( "result|Next" ) : _( "Exit this menu." ), Dialog::ZERO );
                 }
                 // Animation
                 if ( Game::validateAnimationDelay( Game::BATTLE_DIALOG_DELAY ) && !sequence.nextFrame() ) {
@@ -858,9 +934,7 @@ void Battle::Arena::DialogBattleNecromancy( const uint32_t raiseCount )
     titleBox.draw( xOffset, yOffset + 2, adjustedTextWidth, display );
 
     const Monster mons( Monster::SKELETON );
-    std::string msg = _( "Practicing the dark arts of necromancy, you are able to raise %{count} of the enemy's dead to return under your service as %{monster}." );
-    StringReplace( msg, "%{count}", raiseCount );
-    StringReplace( msg, "%{monster}", mons.GetPluralName( raiseCount ) );
+    const std::string msg = necromancyMessage( raiseCount );
 
     const fheroes2::Text messageBox( msg, fheroes2::FontType::normalWhite() );
     yOffset += bsTextIndent;

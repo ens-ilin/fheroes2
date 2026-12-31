@@ -37,13 +37,24 @@ for singular,forms in plurals.items():
     for old,new in zip(previous,encoded):
         assert new and b'\0' not in new and marks(new)==marks(old),singular
     pairs[key]=b'\0'.join(encoded)
+# Context-specific entries with no plural counterpart in the base catalog.
+new_plurals=model.get('newPluralText',{})
+for singular,entry in new_plurals.items():
+    first,other=singular.encode('ascii'),entry['plural'].encode('ascii')
+    forms=[v.encode('cp1251') for v in entry['forms']]
+    assert first not in pairs and singular not in plural_keys and len(forms)==3,singular
+    assert all(v and b'\0' not in v and marks(v)==marks(first) for v in [first,other,*forms]),singular
+    key=first+b'\0'+other
+    plural_keys[singular]=key
+    pairs[key]=b'\0'.join(forms)
+    plurals[singular]=entry['forms']
 extra=model.get('newText',{})
 for k,v in extra.items():
     key=k.encode('ascii')
     new=v.encode('cp1251')
-    assert key and key not in pairs and new and b'\0' not in key+new and marks(key)==marks(new),k
+    assert key and key not in pairs and k not in plural_keys and new and b'\0' not in key+new and marks(key)==marks(new),k
     pairs[key]=new
-if extra:
+if extra or new_plurals:
     pairs=dict(sorted(pairs.items()))
 n=len(pairs)
 head=struct.pack('<7I',0x950412de,0,n,28,28+8*n,0,0)
@@ -61,7 +72,7 @@ for singular,forms in plurals.items():
     for count,index in [(1,0),(2,1),(5,2),(11,2),(21,0),(24,1)]:
         assert local.ngettext(singular,plural,count)==forms[index],(singular,count)
 assert all(local.gettext(k)==v for k,v in extra.items())
-assert len(local._catalog)==len(gettext.GNUTranslations(io.BytesIO(b))._catalog)+len(extra)
+assert len(local._catalog)==len(gettext.GNUTranslations(io.BytesIO(b))._catalog)+len(extra)+3*len(new_plurals)
 def c(s):
     return '"'+''.join('\\%03o'%v for v in s.encode('cp1251'))+'"'
 def integer(x,low,high):
