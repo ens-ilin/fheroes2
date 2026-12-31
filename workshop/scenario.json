@@ -228,6 +228,18 @@
     ]
   },
   "text": {
+    "Opponents": "Игроки",
+    "This lets you change player starting positions and colors. A particular color will always start in a particular location. Some positions may only be played by a computer player or only by a human player.": "Цвет определяет, где игрок начнёт партию. Некоторые места отведены только для людей или только для компьютера. Чтобы изменить имя, нажмите на подпись под значком.",
+    "This lets you change the class of a player. Classes are not always changeable. Depending on the scenario, a player may receive additional towns and/or heroes not of their primary alignment.": "Чтобы сменить класс, нажмите на значок или прокрутите колесо мыши. На некоторых картах класс задан заранее. У игрока могут быть города и герои других классов.",
+    "Handicap": "Штраф к ресурсам",
+    "This lets you change the handicap of a particular player. Only human players may have a handicap. Handicapped players start with fewer resources and earn 15 or 30% fewer resources per turn for mild and severe handicaps, respectively.": "Каждое нажатие меняет штраф для игрока. Сначала стартовый запас и ежедневный доход снижаются на 15%, затем на 30%. Третье нажатие снимает штраф. На компьютер штраф не действует.",
+    "No Handicap": "Без штрафа",
+    "No special restrictions on starting resources and resource income per turn.": "Игрок получает весь стартовый запас ресурсов и полный ежедневный доход.",
+    "Mild Handicap": "Штраф 15%",
+    "Players with mild handicap start with fewer resources and earn 15% fewer resources per turn.": "Стартовый запас и ежедневный доход снижены на 15%. Количество каждого ресурса округляется вверх.",
+    "Severe Handicap": "Штраф 30%",
+    "Players with severe handicap start with fewer resources and earn 30% fewer resources per turn.": "Стартовый запас и ежедневный доход снижены на 30%. Количество каждого ресурса округляется вверх.",
+    "%{color} player": "Имя игрока (%{color})",
     "Build a new ship:": "Построить корабль?",
     "Resource cost:": "Стоимость корабля",
     "This spell cannot be cast on a boat.": "На борту корабля нельзя произнести это заклинание.",

@@ -21,9 +21,11 @@
 #include "player_info.h"
 
 #include <algorithm>
+#include <array>
 #include <cassert>
 #include <cstdint>
 #include <string>
+#include <string_view>
 
 #include "agg_image.h"
 #include "color.h"
@@ -40,7 +42,78 @@
 #include "tools.h"
 #include "translations.h"
 #include "ui_dialog.h"
+#include "ui_language.h"
 #include "ui_text.h"
+
+namespace
+{
+    // Narrow lettering for the two Russian defaults wider than the 58 px name plate.
+    // Match the exact CP1251 spelling so a different translation keeps its own text.
+    using NamePlate = std::array<std::string_view, 9>;
+
+    const NamePlate * narrowColorName( const Player & player, const std::string & name )
+    {
+        if ( fheroes2::getCurrentLanguage() != fheroes2::SupportedLanguage::Russian || name != player.GetDefaultName() ) {
+            return nullptr;
+        }
+
+        static constexpr NamePlate orange = {
+            "..###...............................................##..",
+            ".#...#..................................................",
+            "#.....#.####...###..#...#.#..#..#..##..###..#....#.#...#",
+            "#.....#.#...#.....#.#...#..#.#.#..#..#.#..#.#....#.#...#",
+            "#.....#.#...#..####.#####...###...####.###..###..#.#...#",
+            ".#...#..#...#.#...#.#...#..#.#.#..#....#..#.#..#.#.#...#",
+            "..###...####...####.#...#.#..#..#..###.###..###..#..###.",
+            "........#...............................................",
+            "........##.............................................."
+        };
+        static constexpr NamePlate purple = {
+            ".#####...............................................##..",
+            "#..#..#..................................................",
+            "#..#..#.#...#..##....##..##..####...##..###..#....#.#...#",
+            "#..#..#.#...#.#..#..#.#.#..#.#.#.#.#..#.#..#.#....#.#...#",
+            ".#####..#...#.#..#..#.#.####.#.#.#.#..#.###..###..#.#...#",
+            "...#....#...#.#..#..#.#.#....#.#.#.#..#.#..#.#..#.#.#...#",
+            "..##.....###...##..#..#..###.#.#.#..##..###..###..#..###.",
+            ".........................................................",
+            "........................................................."
+        };
+        if ( player.GetColor() == Color::ORANGE && name == "\xCE\xF0\xE0\xED\xE6\xE5\xE2\xFB\xE9" ) {
+            return &orange;
+        }
+        if ( player.GetColor() == Color::PURPLE && name == "\xD4\xE8\xEE\xEB\xE5\xF2\xEE\xE2\xFB\xE9" ) {
+            return &purple;
+        }
+        return nullptr;
+    }
+
+    void drawPlayerName( const Player & player, const fheroes2::Rect & area, fheroes2::Image & output )
+    {
+        const std::string name = player.GetName();
+        fheroes2::Text text( name, fheroes2::FontType::smallWhite() );
+        const int32_t available = area.width - 4;
+        if ( text.width() > available ) {
+            const NamePlate * plate = narrowColorName( player, name );
+            if ( plate && static_cast<int32_t>( plate->front().size() ) <= available ) {
+                const int32_t width = static_cast<int32_t>( plate->front().size() );
+                const int32_t left = area.x + ( area.width - width ) / 2;
+                const uint8_t white = fheroes2::GetColorId( 252, 252, 252 );
+                for ( int32_t y = 0; y < static_cast<int32_t>( plate->size() ); ++y ) {
+                    for ( int32_t x = 0; x < width; ++x ) {
+                        if ( ( *plate )[y][x] == '#' ) {
+                            fheroes2::ApplyTransform( output, left + x - 1, area.y + y + 2, 1, 1, 2 );
+                            fheroes2::SetPixel( output, left + x, area.y + y + 1, white );
+                        }
+                    }
+                }
+                return;
+            }
+            text.fitToOneRow( available );
+        }
+        text.draw( area.x + 2 + ( available - text.width() ) / 2, area.y + 1, output );
+    }
+}
 
 void Interface::PlayersInfo::UpdateInfo( Players & players, const fheroes2::Point & playerTypeOffset, const fheroes2::Point & classOffset )
 {
@@ -225,12 +298,7 @@ void Interface::PlayersInfo::RedrawInfo( const bool displayInGameInfo ) const
             fheroes2::Blit( selection, display, info.playerTypeRoi.x, info.playerTypeRoi.y );
         }
 
-        // draw player name
-        fheroes2::Text name( info.player->GetName(), fheroes2::FontType::smallWhite() );
-        const int32_t maximumTextWidth = playerIcon.width() - 4;
-        name.fitToOneRow( maximumTextWidth );
-
-        name.draw( info.playerTypeRoi.x + 2 + ( maximumTextWidth - name.width() ) / 2, info.playerTypeRoi.y + info.playerTypeRoi.height + 1, display );
+        drawPlayerName( *info.player, info.nameRoi, display );
 
         // 2. redraw class
         const bool isActivePlayer = displayInGameInfo ? info.player->isPlay() : mapInfo.AllowChangeRace( info.player->GetColor() );
