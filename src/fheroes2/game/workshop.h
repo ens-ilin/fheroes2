@@ -592,8 +592,8 @@ static int workshopCheck(Settings & conf)
         }
         log << "siege QA map saved" << std::endl;
 
-        // A field battle with a regular and an ultimate artifact, followed by necromancy.
-        map.name = "00 Loot QA";
+        // On the square below the castle the rival joins its defenders and can offer a ransom.
+        map.name = "00 Ransom QA";
         attacker.secondarySkill[0] = Skill::Secondary::NECROMANCY;
         attacker.secondarySkillLevel[0] = Skill::Level::EXPERT;
         put( gate + 36, G::KINGDOM_HEROES, 7 );
@@ -602,10 +602,20 @@ static int workshopCheck(Settings & conf)
         rival.armyMonsterCount[0] = 70;
         rival.artifact[0] = Artifact::MEDAL_VALOR;
         rival.artifact[1] = Artifact::ULTIMATE_SWORD;
-        const std::string lootFile = "../Workshop/LootQA.fh2m";
-        if ( !Maps::updateMapPlayers( map ) || !Maps::Map_Format::saveMap( lootFile, map ) || !fi.readResurrectionMap( lootFile, false )
-             || !Maps::Map_Format::loadMap( lootFile, loaded ) || loaded.heroMetadata.size() != 3 ) {
+        const auto saveBattleMap = [&]( const std::string & file ) {
+            return Maps::updateMapPlayers( map ) && Maps::Map_Format::saveMap( file, map ) && fi.readResurrectionMap( file, false )
+                   && Maps::Map_Format::loadMap( file, loaded ) && loaded.heroMetadata.size() == 3;
+        };
+        if ( !saveBattleMap( "../Workshop/RansomQA.fh2m" ) ) {
             return 37;
+        }
+        // Move the rival out of the castle's reach. A ranged attack can finish the
+        // battle before the defender gets a turn, exposing both artifacts and necromancy.
+        map.name = "00 Loot QA";
+        map.tiles[gate + 73].objects.swap( map.tiles[gate + 36].objects );
+        attacker.armyMonsterType[0] = Monster::TITAN;
+        if ( !saveBattleMap( "../Workshop/LootQA.fh2m" ) ) {
+            return 38;
         }
         log << "loot QA map saved" << std::endl;
     }
