@@ -54,6 +54,8 @@ for file,items in {
     'dialog_thievesguild': [('Exit','Exit this menu.')],
     'player_info': [('', '%{color} player')],
     'game_scenarioinfo': [('Okay','Click to accept these settings and start a new game.')],
+    'battle_only': [('Start','Start the battle.'),('Reset','Reset to default settings.'),
+                    ('Error','Please select another hero.')],
     'dialog_buyboat': [('Build a new ship:', 'Resource cost:')],
     'editor_interface_panel': [('', 'Traversable only by boat.')],
     'heroes_base': [('',k) for k in (
@@ -86,6 +88,12 @@ for file,items in {
         line=v.count('\n',0,v.index('"'+t+'"'))+1
         dialogs.append([file+'.cpp',line,h or '—',ru(h) if h else '—',t,ru(t)])
 # The workshop adds explanations that do not occur in the upstream source archive.
+for heading,body in [('Hot Seat','battle|Hot seat'),('battle|No hero','battle|Empty help'),
+                     ('','battle|Portrait help'),('battle|Player','battle|Player help'),
+                     ('battle|AI','battle|AI help'),('battle|Exit','battle|Back')]:
+    if body in mo._catalog:
+        file='game_newgame.cpp' if heading=='Hot Seat' else 'battle_only.cpp'
+        dialogs.append([file,'Мастерская',heading or '—',ru(heading) if heading else 'Имя героя',body,ru(body)])
 for key in sorted(k for k in mo._catalog if isinstance(k,str) and k.startswith('shipyard|') and k!='shipyard|Order'):
     heading={'shipyard|Back':'CANCEL','shipyard|Cost help':'Resource cost:'}.get(key,'shipyard|Order')
     dialogs.append(['dialog_buyboat.cpp','Мастерская',heading,ru(heading),key,ru(key)])
@@ -116,6 +124,10 @@ for n,row in enumerate(dialogs):
     heading=row[3]
     if row[0]=='game_mainmenu.cpp':
         heading=overrides.get(row[2],heading)
+    elif row[0]=='battle_only.cpp' and row[2] in ('Reset','Error'):
+        key='battle|Reset' if row[2]=='Reset' else 'battle|Duplicate'
+        if key in mo._catalog:
+            heading=ru(key)
     elif row[0]=='ui_kingdom.cpp' and row[2]=='Lighthouses':
         heading=ru('kingdom|Lighthouses')
     row.insert(4,heading if n else 'Заголовок в мастерской')

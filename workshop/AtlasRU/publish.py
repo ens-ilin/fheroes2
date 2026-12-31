@@ -92,6 +92,9 @@ screens.update({'../TextRU/colors-02/'+k+'.png':v for k,v in {
     'dark/name':'Имя игрока','dark/penalty':'Штраф к ресурсам','handicap':'Без штрафа'}.items()})
 screens.update({'../TextRU/knight-01/'+k+'.png':v for k,v in {
     'card':'Цвета игроков','setup':'Класс рыцаря','bonus':'Бонус к ходу','castle':'Рыцарский замок','info':'Защита города'}.items()})
+screens.update({'../TextRU/battle-02/'+k+'.png':v for k,v in {
+    'setup':'Подготовка к битве','empty':'Армия без героя','select':'Выбор героя','duplicate':'Повторный выбор героя',
+    'human':'Игра вдвоём','ai-tip':'Управление ИИ','reset-tip':'Сброс армий','dark/rivals':'Два героя'}.items()})
 skills=out/'Навыки.html'
 page=page.replace('<!--SKILLS-->', '<p><a style="color:#abd9ca" href="Навыки.html">Все 14 навыков героя на трёх уровнях →</a></p>' if skills.is_file() else '')
 page=page.replace('/*READER*/',(out/'reader.js').read_text('utf8')).replace('/*SCREENS*/',json.dumps({k:v for k,v in screens.items() if (out/k).is_file()},ensure_ascii=False))
