@@ -345,6 +345,12 @@ static bool workshopBuildingReport( std::ostream & log )
                 }
             }
             const int32_t width = fheroes2::Text( name, fheroes2::FontType::smallWhite() ).width();
+            if ( id == BUILD_CASTLE ) {
+                const std::string expected = race == Race::KNGT ? _( "building|Knight Castle" ) : _( "Castle" );
+                if ( name != expected || width > labelWidth ) {
+                    return false;
+                }
+            }
             report << race << '\t' << static_cast<uint32_t>( id ) << '\t' << labelWidth << '\t' << width << '\t' << name << '\t' << description << '\n';
             ++checked;
         }
@@ -465,7 +471,9 @@ static int workshopCheck(Settings & conf)
     log << "verified PCM bytes " << bytes << std::endl;
     if (!bytes) return 17;
     log << "race " << Race::String(Race::KNGT) << std::endl;
-    if (std::string(Race::String(Race::KNGT))!=expectedRace) return 18;
+    if ( Race::String( Race::KNGT ) != expectedRace || Race::DoubleLinedString( Race::KNGT ) != expectedRace ) {
+        return 18;
+    }
     using Clock=std::chrono::steady_clock;
     const auto start=Clock::now();
     uint64_t sum=0;

@@ -27,6 +27,7 @@
 #include "maps_fileinfo.h"
 #include "race.h"
 #include "translations.h"
+#include "ui_language.h"
 
 namespace
 {
@@ -860,6 +861,9 @@ namespace fheroes2
         case BUILD_MOAT:
             return _( "Moat" );
         case BUILD_CASTLE:
+            if ( race == Race::KNGT && getCurrentLanguage() == SupportedLanguage::Russian ) {
+                return _( "building|Knight Castle" );
+            }
             return _( "Castle" );
         case BUILD_TENT:
             return _( "Tent" );
