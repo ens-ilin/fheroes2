@@ -98,6 +98,13 @@ screens.update({'../TextRU/battle-02/'+k+'.png':v for k,v in {
 screens.update({'../TextRU/combat-01/'+k+'.png':v for k,v in {
     'field':'Панель боя','auto-tip':'Автобой','skip-tip':'Конец хода отряда','settings':'Настройки боя',
     'dark/magic-tip':'Магия в автобою','unit':'Очередь ходов','history':'Журнал боя','dark/finish-tip':'Завершение боя'}.items()})
+screens.update({'../TextRU/combat-hero-02/'+k+'.png':v for k,v in {
+    'hero':'Действия героя','enemy':'Герой противника','retreat':'Подтверждение отступления',
+    'surrender-tip':'Как рассчитывают выкуп','price':'Предложение выкупа','dark/surrender-tip':'Противник без героя',
+    'dark/cast-tip':'Нет книги заклинаний'}.items()})
+screens.update({'../TextRU/combat-hero-05/siege/'+k+'.png':v for k,v in {
+    'captain':'Капитан противника','shortage':'Не хватает золота на выкуп','book':'Книга в бою',
+    'spell':'Цель заклинания','round':'Повторное заклинание','log':'Заклинание в журнале'}.items()})
 if (out/'Осмотр.html').is_file():
     page=page.replace('<!--SKILLS-->', '<p><a style="color:#abd9ca" href="Осмотр.html">Осмотр графики →</a></p><!--SKILLS-->')
 skills=out/'Навыки.html'
