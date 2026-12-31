@@ -201,6 +201,10 @@ namespace
     // Keep the entire Russian spell target visible when the normal font would clip it.
     void fitBattleLine( fheroes2::Text & text, const int32_t width )
     {
+        // A spell clears the lower status line. Text::width requires a non-empty string.
+        if ( text.empty() ) {
+            return;
+        }
         if ( fheroes2::getCurrentLanguage() == fheroes2::SupportedLanguage::Russian && text.width() > width ) {
             text.set( text.text(), fheroes2::FontType::smallWhite() );
         }
@@ -1044,6 +1048,12 @@ bool workshopCombatLabelsTest( std::ostream & log )
     }
 
     const int32_t limit = fheroes2::AGG::GetICN( ICN::TEXTBAR, 8 ).width() - 2 * offsetForTextBar;
+    fheroes2::Text cleared( "", fheroes2::FontType::normalWhite() );
+    fitBattleLine( cleared, limit );
+    if ( !cleared.empty() ) {
+        return false;
+    }
+    log << "Empty battle status OK" << std::endl;
     int32_t widest = 0;
     int checked = 0;
     for ( int id = Monster::PEASANT; id <= Monster::WATER_ELEMENT; ++id ) {
