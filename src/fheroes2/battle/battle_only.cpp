@@ -461,6 +461,12 @@ bool Battle::Only::setup( const bool allowBackup, bool & reset )
 
         if ( needRedrawControlInfo ) {
             assert( attackedArmyControlInfo != nullptr );
+            if ( russian ) {
+                // Restore the wood before drawing the translucent caption shadows again.
+                const fheroes2::Rect & local = attackedArmyControlInfo->rtLocal;
+                const int32_t width = attackedArmyControlInfo->rtAI.x + 46 - local.x;
+                fheroes2::Copy( background, local.x - cur_pt.x, local.y - cur_pt.y, display, { local.x, local.y, width, local.height } );
+            }
             attackedArmyControlInfo->Redraw();
 
             needRender = true;
