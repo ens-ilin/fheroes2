@@ -26,6 +26,7 @@
 #include <cassert>
 #include <cstddef>
 #include <initializer_list>
+#include <ostream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -56,6 +57,7 @@
 #include "translations.h"
 #include "ui_button.h"
 #include "ui_dialog.h"
+#include "ui_language.h"
 #include "ui_text.h"
 #include "ui_window.h"
 #include "world.h"
@@ -68,6 +70,68 @@ namespace
     const std::array<int32_t, 2> secondarySkillOffsetX{ 22, 353 };
     const std::array<int32_t, 2> artifactOffsetX{ 23, 367 };
     const std::array<int32_t, 2> armyOffsetX{ 36, 381 };
+
+    bool russianBattle()
+    {
+        return fheroes2::getCurrentLanguage() == fheroes2::SupportedLanguage::Russian;
+    }
+
+    // Keep the names in the nominative case and reserve equal space on each side.
+    constexpr int32_t nameWidth = 210;
+    constexpr int32_t classWidth = 132;
+
+    void drawDuelTitle( fheroes2::Image & output, const fheroes2::Rect & area, const std::array<const Heroes *, 2> & heroes )
+    {
+        const int32_t center = area.x + area.width / 2;
+        const uint8_t steel = fheroes2::GetColorId( 220, 229, 244 );
+        const uint8_t gold = fheroes2::GetColorId( 255, 202, 71 );
+        const uint8_t shade = fheroes2::GetColorId( 51, 24, 10 );
+        for ( const int32_t side : { -1, 1 } ) {
+            const auto pt = [&]( const int32_t x, const int32_t y ) { return fheroes2::Point{ center + side * x, area.y + y }; };
+            fheroes2::DrawLine( output, pt( -7, 3 ), pt( 6, 16 ), shade );
+            fheroes2::DrawLine( output, pt( -7, 1 ), pt( 6, 14 ), steel );
+            fheroes2::DrawLine( output, pt( -7, 2 ), pt( 3, 12 ), steel );
+            fheroes2::DrawLine( output, pt( 2, 14 ), pt( 6, 10 ), shade );
+            fheroes2::DrawLine( output, pt( 2, 13 ), pt( 6, 9 ), gold );
+            fheroes2::SetPixel( output, center + side * 7, area.y + 15, gold );
+        }
+
+        for ( size_t i = 0; i < heroes.size(); ++i ) {
+            fheroes2::Text label( heroes[i] ? heroes[i]->GetName() : _( "battle|Army" ), fheroes2::FontType::normalWhite() );
+            label.fitToOneRow( nameWidth );
+            const int32_t x = i == 0 ? center - 16 - label.width() : center + 16;
+            label.drawInRoi( x, area.y + 2, output, area );
+        }
+    }
+}
+
+// The disposable scenario includes the expansion roster even without expansion assets.
+bool workshopBattleLabelsTest( std::ostream & log )
+{
+    const auto normal = fheroes2::FontType::normalWhite();
+    const auto small = fheroes2::FontType::smallWhite();
+    int32_t widest = 0;
+    for ( int id = Heroes::LORDKILBURN; id <= Heroes::JARKONAS; ++id ) {
+        const fheroes2::Text name( _( Heroes::GetName( id ) ), normal );
+        if ( name.empty() || name.width() > nameWidth ) {
+            return false;
+        }
+        if ( name.width() > widest ) {
+            widest = name.width();
+        }
+    }
+    for ( const int race : { Race::KNGT, Race::BARB, Race::SORC, Race::WRLK, Race::WZRD, Race::NECR } ) {
+        if ( fheroes2::Text( Race::String( race ), small ).width() > classWidth ) {
+            return false;
+        }
+    }
+    const int32_t offset = fheroes2::AGG::GetICN( ICN::CELLWIN, 1 ).width() + 5;
+    const int32_t player = offset + fheroes2::Text( _( "battle|Player" ), small ).width();
+    const int32_t ai = offset + fheroes2::Text( _( "battle|AI" ), small ).width();
+    log << "battle labels: " << static_cast<int>( Heroes::JARKONAS ) << " names, widest " << widest << "/" << nameWidth
+        << ", controls " << player << "/75 and " << ai << "/46" << std::endl;
+    return russianBattle() && player <= 75 && ai <= 46 && fheroes2::Text( _( "battle|Army" ), normal ).width() <= nameWidth
+           && fheroes2::Text( _( "battle|Choose" ), normal ).rows( 101 ) == 2 && fheroes2::Text( _( "battle|No hero" ), small ).width() <= classWidth;
 }
 
 void Battle::ControlInfo::Redraw() const
@@ -79,13 +143,13 @@ void Battle::ControlInfo::Redraw() const
     fheroes2::Blit( cell, display, rtLocal.x, rtLocal.y );
     if ( result & CONTROL_HUMAN )
         fheroes2::Blit( mark, display, rtLocal.x + 3, rtLocal.y + 2 );
-    fheroes2::Text text( _( "Human" ), fheroes2::FontType::smallWhite() );
+    fheroes2::Text text( russianBattle() ? _( "battle|Player" ) : _( "Human" ), fheroes2::FontType::smallWhite() );
     text.draw( rtLocal.x + cell.width() + 5, rtLocal.y + 5, display );
 
     fheroes2::Blit( cell, display, rtAI.x, rtAI.y );
     if ( result & CONTROL_AI )
         fheroes2::Blit( mark, display, rtAI.x + 3, rtAI.y + 2 );
-    text.set( _( "AI" ), fheroes2::FontType::smallWhite() );
+    text.set( russianBattle() ? _( "battle|AI" ) : _( "AI" ), fheroes2::FontType::smallWhite() );
     text.draw( rtAI.x + cell.width() + 5, rtAI.y + 5, display );
 }
 
@@ -120,6 +184,7 @@ bool Battle::Only::setup( const bool allowBackup, bool & reset )
     const fheroes2::StandardWindow frameborder( fheroes2::Display::DEFAULT_WIDTH, fheroes2::Display::DEFAULT_HEIGHT, false );
 
     const fheroes2::Point cur_pt( frameborder.activeArea().x, frameborder.activeArea().y );
+    const bool russian = russianBattle();
 
     armyInfo[0].portraitRoi = { cur_pt.x + 93, cur_pt.y + 72, 101, 93 };
     armyInfo[1].portraitRoi = { cur_pt.x + 445, cur_pt.y + 72, 101, 93 };
@@ -239,20 +304,26 @@ bool Battle::Only::setup( const bool allowBackup, bool & reset )
             fheroes2::showStandardTextMessage( _( "Start" ), _( "Start the battle." ), 0 );
         }
         else if ( le.isMouseRightButtonPressedInArea( buttonExit.area() ) ) {
-            fheroes2::showStandardTextMessage( _( "Exit" ), _( "Exit this menu." ), 0 );
+            fheroes2::showStandardTextMessage( russian ? _( "battle|Exit" ) : _( "Exit" ), russian ? _( "battle|Back" ) : _( "Exit this menu." ), 0 );
         }
         else if ( le.isMouseRightButtonPressedInArea( buttonReset.area() ) ) {
-            fheroes2::showStandardTextMessage( _( "Reset" ), _( "Reset to default settings." ), 0 );
+            fheroes2::showStandardTextMessage( russian ? _( "battle|Reset" ) : _( "Reset" ), _( "Reset to default settings." ), 0 );
         }
 
         for ( const auto & [firstId, secondId] : { std::pair<int32_t, int32_t>( 0, 1 ), std::pair<int32_t, int32_t>( 1, 0 ) } ) {
             ArmyInfo & first = armyInfo[firstId];
             const ArmyInfo & second = armyInfo[secondId];
 
+            if ( russian && le.isMouseRightButtonPressedInArea( first.portraitRoi ) ) {
+                fheroes2::showStandardTextMessage( first.hero ? first.hero->GetName() : _( "battle|No hero" ),
+                                                  first.hero ? _( "battle|Portrait help" ) : _( "battle|Empty help" ), Dialog::ZERO );
+                break;
+            }
+
             if ( le.MouseClickLeft( first.portraitRoi ) ) {
                 const int hid = Dialog::selectHeroes( first.hero ? first.hero->GetID() : Heroes::UNKNOWN );
                 if ( second.hero && hid == second.hero->GetID() ) {
-                    fheroes2::showStandardTextMessage( _( "Error" ), _( "Please select another hero." ), Dialog::OK );
+                    fheroes2::showStandardTextMessage( russian ? _( "battle|Duplicate" ) : _( "Error" ), _( "Please select another hero." ), Dialog::OK );
                 }
                 else if ( Heroes::UNKNOWN != hid ) {
                     first.hero = world.GetHeroes( hid );
@@ -336,13 +407,26 @@ bool Battle::Only::setup( const bool allowBackup, bool & reset )
         if ( attackedArmyControlInfo ) {
             assert( armyInfo[1].hero );
 
-            if ( le.MouseClickLeft( attackedArmyControlInfo->rtLocal ) && armyInfo[1].player.isControlAI() ) {
+            fheroes2::Rect local = attackedArmyControlInfo->rtLocal;
+            fheroes2::Rect ai = attackedArmyControlInfo->rtAI;
+            if ( russian ) {
+                // Include the translated captions in the mouse targets.
+                local.width = ai.x - local.x;
+                ai.width = 46;
+                if ( le.isMouseRightButtonPressedInArea( local ) ) {
+                    fheroes2::showStandardTextMessage( _( "battle|Player" ), _( "battle|Player help" ), Dialog::ZERO );
+                }
+                else if ( le.isMouseRightButtonPressedInArea( ai ) ) {
+                    fheroes2::showStandardTextMessage( _( "battle|AI" ), _( "battle|AI help" ), Dialog::ZERO );
+                }
+            }
+            if ( le.MouseClickLeft( local ) && armyInfo[1].player.isControlAI() ) {
                 attackedArmyControlInfo->result = CONTROL_HUMAN;
                 armyInfo[1].player.SetControl( CONTROL_HUMAN );
 
                 needRedrawControlInfo = true;
             }
-            else if ( le.MouseClickLeft( attackedArmyControlInfo->rtAI ) && armyInfo[1].player.isControlHuman() ) {
+            else if ( le.MouseClickLeft( ai ) && armyInfo[1].player.isControlHuman() ) {
                 attackedArmyControlInfo->result = CONTROL_AI;
                 armyInfo[1].player.SetControl( CONTROL_AI );
 
@@ -414,27 +498,33 @@ void Battle::Only::redrawOpponents( const fheroes2::Point & top ) const
     const fheroes2::Rect textRoi( top.x + 89, top.y + 27, 462, 17 );
     fheroes2::Copy( background, 89, 27, display, textRoi );
 
-    std::string message = _( "%{race1} %{name1} vs %{race2} %{name2}" );
-
-    if ( armyInfo[0].hero ) {
-        StringReplace( message, "%{name1}", armyInfo[0].hero->GetName() );
-        StringReplace( message, "%{race1}", std::string( Race::String( armyInfo[0].hero->GetRace() ) ) );
+    const bool russian = russianBattle();
+    if ( russian ) {
+        drawDuelTitle( display, textRoi, { armyInfo[0].hero, armyInfo[1].hero } );
     }
     else {
-        StringReplace( message, "%{race1}", "" );
-        StringReplace( message, " %{name1}", _( "Monsters" ) );
-    }
-    if ( armyInfo[1].hero ) {
-        StringReplace( message, "%{name2}", armyInfo[1].hero->GetName() );
-        StringReplace( message, "%{race2}", std::string( Race::String( armyInfo[1].hero->GetRace() ) ) );
-    }
-    else {
-        StringReplace( message, "%{race2}", "" );
-        StringReplace( message, " %{name2}", _( "Monsters" ) );
-    }
+        std::string message = _( "%{race1} %{name1} vs %{race2} %{name2}" );
 
-    fheroes2::Text text( std::move( message ), fheroes2::FontType::normalWhite() );
-    text.drawInRoi( top.x + 320 - text.width() / 2, top.y + 29, display, textRoi );
+        if ( armyInfo[0].hero ) {
+            StringReplace( message, "%{name1}", armyInfo[0].hero->GetName() );
+            StringReplace( message, "%{race1}", std::string( Race::String( armyInfo[0].hero->GetRace() ) ) );
+        }
+        else {
+            StringReplace( message, "%{race1}", "" );
+            StringReplace( message, " %{name1}", _( "Monsters" ) );
+        }
+        if ( armyInfo[1].hero ) {
+            StringReplace( message, "%{name2}", armyInfo[1].hero->GetName() );
+            StringReplace( message, "%{race2}", std::string( Race::String( armyInfo[1].hero->GetRace() ) ) );
+        }
+        else {
+            StringReplace( message, "%{race2}", "" );
+            StringReplace( message, " %{name2}", _( "Monsters" ) );
+        }
+
+        fheroes2::Text text( std::move( message ), fheroes2::FontType::normalWhite() );
+        text.drawInRoi( top.x + 320 - text.width() / 2, top.y + 29, display, textRoi );
+    }
 
     for ( const size_t idx : { 0, 1 } ) {
         if ( armyInfo[idx].hero ) {
@@ -445,9 +535,23 @@ void Battle::Only::redrawOpponents( const fheroes2::Point & top ) const
         }
         else {
             fheroes2::Fill( display, armyInfo[idx].portraitRoi.x, armyInfo[idx].portraitRoi.y, armyInfo[idx].portraitRoi.width, armyInfo[idx].portraitRoi.height, 0 );
-            text.set( _( "N/A" ), fheroes2::FontType::normalWhite() );
-            text.draw( armyInfo[idx].portraitRoi.x + ( armyInfo[idx].portraitRoi.width - text.width() ) / 2,
-                       armyInfo[idx].portraitRoi.y + armyInfo[idx].portraitRoi.height / 2 - 8, display );
+            const fheroes2::Rect & portrait = armyInfo[idx].portraitRoi;
+            if ( russian ) {
+                const fheroes2::Text choose( _( "battle|Choose" ), fheroes2::FontType::normalYellow() );
+                choose.draw( portrait.x, portrait.y + ( portrait.height - choose.height( portrait.width ) ) / 2, portrait.width, display );
+            }
+            else {
+                const fheroes2::Text text( _( "N/A" ), fheroes2::FontType::normalWhite() );
+                text.draw( portrait.x + ( portrait.width - text.width() ) / 2, portrait.y + portrait.height / 2 - 8, display );
+            }
+        }
+        if ( russian ) {
+            const int32_t center = armyInfo[idx].portraitRoi.x + armyInfo[idx].portraitRoi.width / 2;
+            const fheroes2::Rect area( center - classWidth / 2, top.y + 176, classWidth, 14 );
+            fheroes2::Copy( background, area.x - top.x, area.y - top.y, display, area );
+            const fheroes2::Text label( armyInfo[idx].hero ? Race::String( armyInfo[idx].hero->GetRace() ) : _( "battle|No hero" ),
+                                        fheroes2::FontType::smallYellow() );
+            label.draw( center - label.width() / 2, area.y + 1, display );
         }
     }
 }

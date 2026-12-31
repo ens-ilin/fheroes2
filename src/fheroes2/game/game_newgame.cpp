@@ -60,6 +60,7 @@
 #include "translations.h"
 #include "ui_button.h"
 #include "ui_dialog.h"
+#include "ui_language.h"
 #include "ui_text.h"
 #include "ui_tool.h"
 
@@ -644,7 +645,11 @@ fheroes2::GameMode Game::NewMulti()
             return fheroes2::GameMode::MAIN_MENU;
 
         // right info
-        if ( le.isMouseRightButtonPressedInArea( buttonHotSeat.area() ) )
+        if ( le.isMouseRightButtonPressedInArea( buttonHotSeat.area() ) && conf.IsGameType( Game::TYPE_BATTLEONLY )
+             && fheroes2::getCurrentLanguage() == fheroes2::SupportedLanguage::Russian ) {
+            fheroes2::showStandardTextMessage( _( "Hot Seat" ), _( "battle|Hot seat" ), Dialog::ZERO );
+        }
+        else if ( le.isMouseRightButtonPressedInArea( buttonHotSeat.area() ) )
             fheroes2::
                 showStandardTextMessage( _( "Hot Seat" ),
                                          _( "Play a Hot Seat game, where 2 to 6 players play on the same device, switching into the 'Hot Seat' when it is their turn." ),

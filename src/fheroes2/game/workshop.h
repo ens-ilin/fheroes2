@@ -39,6 +39,7 @@ size_t workshopAudioCheck();
 bool workshopRankingsReport( std::ostream & log );
 bool workshopTavernReport( std::ostream & log );
 bool workshopPlayerNamesTest( std::ostream & log );
+bool workshopBattleLabelsTest( std::ostream & log );
 
 static bool workshopMarketReport( std::ostream & log )
 {
@@ -533,6 +534,9 @@ static int workshopCheck(Settings & conf)
         }
         if ( !workshopPlayerNamesTest( log ) ) {
             return 32;
+        }
+        if ( !workshopBattleLabelsTest( log ) ) {
+            return 33;
         }
     }
     log << "PASS" << std::endl;
