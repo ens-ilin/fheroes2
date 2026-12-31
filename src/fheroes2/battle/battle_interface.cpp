@@ -99,31 +99,35 @@ namespace
 
         fheroes2::Image mask( button.width(), button.height() );
         mask.reset();
-        const auto line = [&]( const std::string & label, const int32_t centerY ) {
-            // The font advance includes extra space beyond the ink. Use one clear pixel between capitals.
+        const auto line = [&]( const std::string & label, const int32_t centerY, const bool tightenRoundLetter ) {
+            // In the five-letter top row the curved second glyph leaves both corners clear.
+            // Close only its two gaps to fit the 41-pixel face without scaling the font.
+            const auto gap = [tightenRoundLetter]( const size_t i ) { return i == 0 || ( tightenRoundLetter && i <= 2 ) ? 0 : 1; };
             const auto glyph = []( const char ch ) -> const fheroes2::Sprite & {
                 return fheroes2::AGG::getChar( static_cast<uint8_t>( ch ), fheroes2::FontType::smallWhite() );
             };
-            int32_t width = -1;
-            for ( const char ch : label ) {
-                width += fheroes2::GetActiveROI( glyph( ch ) ).width + 1;
+            int32_t width = 0;
+            for ( size_t i = 0; i < label.size(); ++i ) {
+                width += gap( i ) + fheroes2::GetActiveROI( glyph( label[i] ) ).width;
             }
             if ( width <= 0 || width > 41 ) {
                 return false;
             }
             int32_t x = ( mask.width() - width ) / 2;
-            for ( const char ch : label ) {
-                const fheroes2::Sprite & letter = glyph( ch );
+            for ( size_t i = 0; i < label.size(); ++i ) {
+                x += gap( i );
+                const fheroes2::Sprite & letter = glyph( label[i] );
                 const fheroes2::Rect roi = fheroes2::GetActiveROI( letter );
                 if ( roi.width <= 0 || roi.height <= 0 || roi.height > 11 ) {
                     return false;
                 }
-                fheroes2::Copy( letter, roi.x, roi.y, mask, x, centerY + letter.y() - 5, roi.width, roi.height );
-                x += roi.width + 1;
+                fheroes2::Copy( letter, roi.x, roi.y, mask, x, centerY - 3, roi.width, roi.height );
+                x += roi.width;
             }
             return true;
         };
-        if ( skip ? ( !line( _( "combat|End" ), 12 ) || !line( _( "combat|Turn" ), 24 ) ) : !line( _( "combat|Auto" ), 9 ) ) {
+        const bool fits = skip ? line( _( "combat|End" ), 12, true ) && line( _( "combat|Turn" ), 24, false ) : line( _( "combat|Auto" ), 9, false );
+        if ( !fits ) {
             return false;
         }
 
