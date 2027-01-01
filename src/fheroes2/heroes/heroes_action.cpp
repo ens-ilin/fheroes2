@@ -800,8 +800,11 @@ namespace
                 const Funds funds( Resource::GOLD, gold );
                 AudioManager::PlaySound( M82::EXPERNCE );
 
+                const char * reward = fheroes2::getCurrentLanguage() == fheroes2::SupportedLanguage::Russian
+                                          ? _( "skeleton|Your bag is full. You receive gold instead of the artifact." )
+                                          : _( "Treasure" );
                 fheroes2::showResourceMessage( fheroes2::Text( title, fheroes2::FontType::normalYellow() ),
-                                               fheroes2::Text( _( "Treasure" ), fheroes2::FontType::normalWhite() ), Dialog::OK, funds );
+                                               fheroes2::Text( reward, fheroes2::FontType::normalWhite() ), Dialog::OK, funds );
 
                 hero.GetKingdom().AddFundsResource( funds );
             }
