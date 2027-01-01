@@ -105,9 +105,10 @@ legend=' · town · mine · hero · artifact · resource · EXIT'
 for suffix,title in [('HROS','Heroes'),('MINE','Mines'),('RSRC','Resources'),('RTFX','Artifacts'),
                      ('TWNS','Towns'),('WRLD','World'),('_ALL','All')]:
     key=' · W=wood · J=gems · C=crystal · O=ore · S=sulfur · G=gold · M=mercury' if suffix=='RSRC' else ''
-    add(f'VIEW{suffix} EVIW{suffix}',0,'View '+title+key+legend,priority=panel)
+    add(f'VIEW{suffix} EVIW{suffix}',0,'View '+title+key+legend,priority='готово · заголовок и легенда RU')
 for i,s in enumerate('WMOSCJG'):
-    add('LETTER4 LETTER6 LETTER12',i,s,kind='буква ресурса',priority='1 · сверить с легендой')
+    mark=('Д · древесина','Рт · ртуть','Ру · руда','С · сера','К · кристаллы','Са · самоцветы','З · золото')[i]
+    add('LETTER4 LETTER6 LETTER12',i,s,kind='буква ресурса',priority='готово · '+mark)
 add('VIEWDDOR EVIWDDOR',0,'Select Destination · EXIT',priority=panel)
 add('VIEWPUZL EVIWPUZL',0,'View Puzzle · EXIT',priority=panel)
 group='Герой и награды'

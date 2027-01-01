@@ -110,6 +110,10 @@ screens.update({'../TextRU/combat-result-02/'+k+'.png':v for k,v in {
     'manual':'Осада после повтора','replayed':'Итог повторного боя','decision':'Сдача за выкуп',
     'dark/decision':'Отступление героя','dark/result':'Потери в бою','dark/loot':'Захваченный артефакт',
     'dark/info':'Свойства трофея','dark/ultimate':'Исчезновение артефакта','dark/skeletons':'Некромантия после боя'}.items()})
+screens.update({'../TextRU/world-02/'+k+'.png':v for k,v in {
+    'world':'Обзор мира · светлый','zoom':'Мелкий масштаб · светлый','zoom2':'Крупный масштаб · светлый',
+    'dark/world':'Обзор мира · тёмный','dark/zoom':'Мелкий масштаб · тёмный','dark/zoom2':'Крупный масштаб · тёмный',
+    'en/world':'Обзор мира · английский','panels':'Все 14 панелей и значки ресурсов'}.items()})
 if (out/'Осмотр.html').is_file():
     page=page.replace('<!--SKILLS-->', '<p><a style="color:#abd9ca" href="Осмотр.html">Осмотр графики →</a></p><!--SKILLS-->')
 skills=out/'Навыки.html'
