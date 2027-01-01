@@ -149,6 +149,20 @@ screens.update({'../TextRU/supplies-01/'+k+'.png':v for k,v in {
     'dark/camp':'Костёр · тёмная тема','dark/shelter':'Навес · тёмная тема','dark/garden':'Сад · тёмная тема',
     'dark/mill':'Мельница · тёмная тема','dark/wheel':'Колесо · тёмная тема',
     'en/garden':'Волшебный сад · английский','en/wheel-again':'Водяное колесо · английский'}.items()})
+screens.update({'../TextRU/shrine-01/'+k+'.png':v for k,v in {
+    'light/Shrines/first':'Святилище 1-го круга','light/Shrines/known':'Знакомое заклинание',
+    'light/Shrines/scroll':'Молния на свитке','light/Shrines/second':'Святилище 2-го круга',
+    'light/Shrines/learned':'Молния в книге','light/Shrines/need':'Не хватает Мудрости',
+    'light/FullSkills/book':'Святилище без книги заклинаний',
+    'light/Bottles/note':'Записка автора карты','light/Bottles/empty':'Бутылка без записки',
+    'dark/Bottles/empty':'Пустая бутылка в тёмной теме',
+    'en/Shrines/hut':'Хижина ведьмы · английский','en/Shrines/third':'Святилище · английский',
+    'en/Bottles/empty':'Бутылка · английский'}.items()})
+screens.update({'../TextRU/shrine-03/'+k+'.png':v for k,v in {
+    'light/Shrines/hut':'Хижина ведьмы · урок','light/Shrines/again':'Второй визит к ведьме',
+    'light/Shrines/skill':'Изученный навык','light/Shrines/third':'Святилище 3-го круга',
+    'light/FullSkills/full':'Восемь навыков','dark/Shrines/hut':'Урок в тёмной теме',
+    'dark/Shrines/third':'Огненный шар в тёмной теме','dark/FullSkills/full':'Нет места для навыка'}.items()})
 if (out/'Осмотр.html').is_file():
     page=page.replace('<!--SKILLS-->', '<p><a style="color:#abd9ca" href="Осмотр.html">Осмотр графики →</a></p><!--SKILLS-->')
 skills=out/'Навыки.html'

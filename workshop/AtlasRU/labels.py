@@ -138,6 +138,40 @@ for obj,h in [('CAMPFIRE','Campfire'),('WINDMILL','Windmill'),('WATER_WHEEL','Wa
         rows.append(['heroes_action.cpp',v.count('\n',0,start+m.start())+1,h,heading,plain(key),ru(key)])
     assert len(rows)==(1 if camp else 2),obj
     dialogs.extend(rows)
+# Shrine refusals are appended to a circle-specific introduction. Keep the
+# leading newline for lookup: the pyramid uses a different Wisdom requirement.
+def lesson_keys(file,begin,end):
+    source_text=source(file)
+    start=source_text.index(begin)
+    stop=source_text.index(end,start)
+    for m in re.finditer(r'_\(\s*("(?:\\.|[^"\\])*")\s*\)',source_text[start:stop]):
+        key=ast.literal_eval(m[1])
+        assert key in mo._catalog,key
+        yield (source_text.count('\n',0,start+m.start())+1,key)
+shrines=list(lesson_keys('heroes_action','void ActionToShrine(','void ActionToWitchsHut('))
+assert len(shrines)==9
+for i in (0,2,4):
+    h=shrines[i][1]
+    refusals=shrines[6:] if i==4 else shrines[7:]
+    for line,key in [shrines[i+1],*refusals]:
+        dialogs.append(['heroes_action.cpp',line,h,ru(h),plain(key.lstrip('\n')),ru(key).removeprefix(' / ')])
+hut="Witch's Hut"
+replies=list(lesson_keys('heroes_action','void ActionToWitchsHut(','void ActionToGoodLuckObject('))
+assert len(replies)==4
+for line,key in replies:
+    dialogs.append(['heroes_action.cpp',line,hut,ru(hut),plain(key.rstrip('\n')),plain(mo.gettext(key).rstrip('\n'))])
+for line,key in lesson_keys('dialog_quickinfo','std::string showShrineInfo(','std::string showTreeOfKnowledgeInfo('):
+    if key=='already learned':
+        for i in (0,2,4):
+            h=shrines[i][1]
+            dialogs.append(['dialog_quickinfo.cpp',line,h,ru(h),key,ru(key)])
+v=source('dialog_quickinfo')
+for key in ('already knows this skill','already has max skills'):
+    line=v.count('\n',0,v.index('"'+key+'"',v.index('std::string showWitchHutInfo(')))+1
+    dialogs.append(['dialog_quickinfo.cpp',line,hut,ru(hut),key,ru(key)])
+key='No message provided'
+if key in mo._catalog:
+    dialogs.append(['heroes_action.cpp','Мастерская','Bottle',ru('Bottle'),key,ru(key)])
 # Ransom is assembled from a separate title, price and shortage.
 v=source('battle_dialogs')
 # Outcome, ransom, casualties and spoils use separate Text objects.
