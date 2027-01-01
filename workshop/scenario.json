@@ -267,6 +267,11 @@
     ]
   },
   "text": {
+    "After scouring the area, you fall upon a hidden treasure cache. You may take the gold or distribute the gold to the peasants for experience. Do you wish to keep the gold?": "Вы нашли ларец с золотом. Если раздать золото крестьянам, герой получит опыт.\n\nВзять золото себе?",
+    "Need: ": "до уровня: ",
+    "Experience allows your heroes to gain levels, increasing their primary and secondary skills.": "Набирая опыт, герой получает новые уровни, повышает основные характеристики и развивает вторичные навыки.",
+    "An old Knight appears on the steps of the gazebo. \"I am sorry, my liege, I have taught you all I can.\"": "На ступенях беседки появляется старый рыцарь. \"Прости, доблестный воин. Я уже научил тебя всему, что знаю.\"",
+    "An old Knight appears on the steps of the gazebo. \"My liege, I will teach you all that I know to aid you in your travels.\"": "На ступенях беседки появляется старый рыцарь. \"Я научу тебя всему, что знаю. Пусть мой опыт пригодится тебе в странствиях!\"",
     "The enemy has surrendered!": "Враг сдался!",
     "Their cowardice costs them %{gold} gold.": "Враг заплатил вам %{gold} золота.",
     "The enemy has fled!": "Враг отступил!",

@@ -77,6 +77,8 @@ namespace
     // Once a user changes a language we have to update resources. To do this we need to clear the existing images.
 
     const std::set<int> languageDependentIcnId{ ICN::BUYMAX,
+                                                ICN::HSICONS,
+                                                ICN::EXPMRL,
                                                 ICN::BUTTON_NEW_GAME_GOOD,
                                                 ICN::BUTTON_NEW_GAME_EVIL,
                                                 ICN::BUTTON_SAVE_GAME_GOOD,
@@ -197,6 +199,70 @@ namespace
         return languageDependentIcnId.count( id ) > 0;
     }
 #endif
+
+    // Replace only the lettering on the original gold face. Keep the points, bevel,
+    // transparency and the separate number field of the hero indicator intact.
+    void localizeExperienceStar( fheroes2::Sprite & star, const bool small )
+    {
+        if ( fheroes2::getCurrentLanguage() != fheroes2::SupportedLanguage::Russian || star.width() != ( small ? 35 : 62 )
+             || star.height() != ( small ? 34 : 64 ) ) {
+            return;
+        }
+
+        // Other editions can ship a different engraving, even at the same size.
+        const int32_t stride = star.width();
+        uint8_t * pixels = star.image();
+        if ( small ? ( pixels[13 * stride + 12] != 124 || pixels[15 * stride + 17] != 126 )
+                   : ( pixels[33 * stride + 20] != 127 || pixels[34 * stride + 36] != 122 ) ) {
+            return;
+        }
+
+        // Restore the gold gradient between the two clean rows surrounding EXP.
+        const int32_t left = small ? 12 : 20;
+        const int32_t right = small ? 22 : 42;
+        const int32_t top = small ? 12 : 32;
+        const int32_t bottom = small ? 18 : 44;
+        for ( int32_t x = left; x <= right; ++x ) {
+            const int32_t light = pixels[top * stride + x];
+            const int32_t dark = pixels[bottom * stride + x];
+            for ( int32_t y = top + 1; y < bottom; ++y ) {
+                pixels[y * stride + x] = static_cast<uint8_t>( light + ( ( dark - light ) * ( y - top ) + ( bottom - top ) / 2 ) / ( bottom - top ) );
+            }
+        }
+
+        // Hand-hinted ОПЫТ at 17x5 and 29x9. The large inscription has a lit lower edge.
+        static constexpr const char * compact[] = {
+            "###.###.#...#.###",
+            "#.#.#.#.#...#..#.",
+            "#.#.#.#.###.#..#.",
+            "#.#.#.#.#.#.#..#.",
+            "###.#.#.###.#..#."
+        };
+        static constexpr const char * full[] = {
+            ".####..######.##....##.######",
+            "######.######.##....##.######",
+            "##..##.##..##.##....##...##..",
+            "##..##.##..##.#####.##...##..",
+            "##..##.##..##.##..#.##...##..",
+            "##..##.##..##.##..#.##...##..",
+            "##..##.##..##.##..#.##...##..",
+            "######.##..##.#####.##...##..",
+            ".####..##..##.####..##...##.."
+        };
+        const auto * rows = small ? compact : full;
+        for ( int32_t y = 0; y < ( small ? 5 : 9 ); ++y ) {
+            for ( int32_t x = 0; rows[y][x] != 0; ++x ) {
+                if ( rows[y][x] != '#' ) {
+                    continue;
+                }
+                uint8_t * stroke = pixels + ( ( small ? 13 : 34 ) + y ) * stride + ( small ? 9 : 17 ) + x;
+                *stroke = small || y == 0 || rows[y - 1][x] != '#' ? 129 : 124;
+                if ( !small && ( y == 8 || rows[y + 1][x] != '#' ) ) {
+                    stroke[stride] = 110;
+                }
+            }
+        }
+    }
 
     bool useOriginalResources()
     {
@@ -2947,8 +3013,17 @@ namespace fheroes2
                     }
                 }
                 return true;
+            case ICN::EXPMRL:
+                LoadOriginalICN( id );
+                if ( _icnVsSprite[id].size() > 4 ) {
+                    localizeExperienceStar( _icnVsSprite[id][4], false );
+                }
+                return true;
             case ICN::HSICONS:
                 LoadOriginalICN( id );
+                if ( _icnVsSprite[id].size() > 1 ) {
+                    localizeExperienceStar( _icnVsSprite[id][1], true );
+                }
                 if ( _icnVsSprite[id].size() > 7 ) {
                     Sprite & out = _icnVsSprite[id][7];
                     if ( out.width() == 34 && out.height() == 19 ) {

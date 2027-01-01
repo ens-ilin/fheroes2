@@ -1,5 +1,6 @@
 // Local workshop for fheroes2 1.1.1, GPL-2.0-or-later.
 #include "map_format_info.h"
+#include "map_object_info.h"
 #include "map_format_helper.h"
 #include "maps_fileinfo.h"
 #include "world_object_uid.h"
@@ -608,11 +609,11 @@ static int workshopCheck(Settings & conf)
         rival.armyMonsterCount[0] = 70;
         rival.artifact[0] = Artifact::MEDAL_VALOR;
         rival.artifact[1] = Artifact::ULTIMATE_SWORD;
-        const auto saveBattleMap = [&]( const std::string & file ) {
+        const auto saveTestMap = [&]( const std::string & file ) {
             return Maps::updateMapPlayers( map ) && Maps::Map_Format::saveMap( file, map ) && fi.readResurrectionMap( file, false )
                    && Maps::Map_Format::loadMap( file, loaded ) && loaded.heroMetadata.size() == 3;
         };
-        if ( !saveBattleMap( "../Workshop/RansomQA.fh2m" ) ) {
+        if ( !saveTestMap( "../Workshop/RansomQA.fh2m" ) ) {
             return 37;
         }
         // Move the rival out of the castle's reach. A ranged attack can finish the
@@ -620,7 +621,7 @@ static int workshopCheck(Settings & conf)
         map.name = "00 Loot QA";
         map.tiles[gate + 73].objects.swap( map.tiles[gate + 36].objects );
         attacker.armyMonsterType[0] = Monster::TITAN;
-        if ( !saveBattleMap( "../Workshop/LootQA.fh2m" ) ) {
+        if ( !saveTestMap( "../Workshop/LootQA.fh2m" ) ) {
             return 38;
         }
         log << "loot QA map saved" << std::endl;
@@ -633,9 +634,48 @@ static int workshopCheck(Settings & conf)
         attacker.secondarySkill[0] = Skill::Secondary::WISDOM;
         attacker.availableSpells = { Spell::VIEWMINES, Spell::VIEWRESOURCES, Spell::VIEWARTIFACTS, Spell::VIEWTOWNS,
                                      Spell::VIEWHEROES, Spell::VIEWALL, Spell::DIMENSIONDOOR };
-        if ( !saveBattleMap( "../Workshop/RadarQA.fh2m" ) ) {
+        if ( !saveTestMap( "../Workshop/RadarQA.fh2m" ) ) {
             return 41;
         }
+
+        // The small star has its own number field. Rewards and chests share the large one.
+        const auto & smallStar = fheroes2::AGG::GetICN( ICN::HSICONS, 1 );
+        const auto & largeStar = fheroes2::AGG::GetICN( ICN::EXPMRL, 4 );
+        if ( smallStar.width() != 35 || smallStar.height() != 34 || largeStar.width() != 62 || largeStar.height() != 64
+             || smallStar.image()[13 * 35 + 9] != 129 || largeStar.image()[34 * 62 + 18] != 129 ) {
+            return 42;
+        }
+        fheroes2::Image stars( 234, 84 );
+        stars.fill( 31 );
+        fheroes2::Blit( smallStar, stars, 6, 21 );
+        fheroes2::Blit( largeStar, stars, 46, 3 );
+        fheroes2::ExperienceDialogElement( 1000 ).draw( stars, { 110, 3 } );
+        fheroes2::ExperienceDialogElement( 0 ).draw( stars, { 172, 3 } );
+        if ( !fheroes2::Save( stars, "../Workshop/experience.bmp" ) ) {
+            return 43;
+        }
+
+        // Keep enough room before the next level for a gazebo and a chest in either order.
+        map.name = "00 Experience QA";
+        map.tiles[gate + 180].objects.swap( map.tiles[gate + 73].objects );
+        attacker.customExperience = 22100;
+        const auto putExperienceObject = [&]( int tile, G group, MP2::MapObjectType type ) {
+            const auto & objects = Maps::getObjectsByGroup( group );
+            for ( uint32_t i = 0; i < objects.size(); ++i ) {
+                if ( objects[i].objectType == type ) {
+                    put( tile, group, i );
+                    return true;
+                }
+            }
+            return false;
+        };
+        if ( !putExperienceObject( gate + 73, G::ADVENTURE_POWER_UPS, MP2::OBJ_GAZEBO )
+             || !putExperienceObject( gate + 71, G::ADVENTURE_TREASURES, MP2::OBJ_TREASURE_CHEST )
+             || !putExperienceObject( gate + 70, G::ADVENTURE_TREASURES, MP2::OBJ_TREASURE_CHEST )
+             || !saveTestMap( "../Workshop/ExperienceQA.fh2m" ) ) {
+            return 44;
+        }
+        log << "Experience stars and QA map PASS" << std::endl;
     }
     log << "PASS" << std::endl;
     return 0;
