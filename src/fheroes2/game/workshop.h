@@ -196,6 +196,74 @@ static bool workshopGiftTest( std::ostream & log )
 }
 
 // Run after the save/load test. Only the disposable computer player's treasury is used.
+// Match showMessage with a single optional reward, then test both FrameBox borders at 640x480.
+static bool workshopLessonTest( const Heroes & hero, std::ostream & log )
+{
+    int checked = 0;
+    int32_t minMargin = 480;
+    const auto fits = [&]( const std::string & title, const std::string & body, const fheroes2::DialogElement * reward ) {
+        if ( body.empty() || body.find( "%{" ) != std::string::npos || ( reward && reward->area().width > BOXAREA_WIDTH ) ) {
+            return false;
+        }
+        const int32_t text = fheroes2::Text( title, fheroes2::FontType::normalYellow() ).height( BOXAREA_WIDTH )
+                             + fheroes2::Text( body, fheroes2::FontType::normalWhite() ).height( BOXAREA_WIDTH );
+        // 10 px spacing, 40 px for OK and 35 px of usable space in each end of the frame.
+        const int32_t middle = std::max( 0, text + 20 + ( reward ? reward->area().height + 20 : 0 ) + 40 - 70 );
+        const int32_t y = ( 480 - middle ) / 2;
+        for ( const int frame : { ICN::BUYBUILD, ICN::BUYBUILE } ) {
+            minMargin = std::min( minMargin, y - fheroes2::AGG::GetICN( frame, 0 ).height() );
+            minMargin = std::min( minMargin, 480 - y - middle - fheroes2::AGG::GetICN( frame, 2 ).height() );
+        }
+        ++checked;
+        if ( minMargin < 0 ) {
+            log << "Lesson exceeds frame: " << body << std::endl;
+            return false;
+        }
+        return true;
+    };
+    for ( int id = Skill::Secondary::PATHFINDING; id <= Skill::Secondary::ESTATES; ++id ) {
+        const Skill::Secondary skill( id, Skill::Level::BASIC );
+        const fheroes2::SecondarySkillDialogElement card( skill, hero );
+        const std::string intro = _( "You approach the hut and observe a witch inside studying an ancient tome on %{skill}.\n\n" );
+        const char * replies[] = {
+            _( "An ancient and immortal witch living in a hut with bird's legs for stilts teaches you %{skill} for her own inscrutable purposes." ),
+            _( "As you approach, she turns and speaks.\n\"You already know that which I would teach you. I can help you no further.\"" ),
+            _( "As you approach, she turns and focuses her one glass eye on you.\n\"You already know everything you deserve to learn!\" the witch screeches. \"NOW GET OUT OF MY HOUSE!\"" )
+        };
+        for ( int i = 0; i < 3; ++i ) {
+            std::string text = intro + replies[i];
+            StringReplace( text, "%{skill}", Skill::Secondary::String( id ) );
+            if ( !fits( _( "Witch's Hut" ), text, i == 0 ? &card : nullptr ) ) {
+                return false;
+            }
+        }
+    }
+    const char * titles[] = { _( "Shrine of the 1st Circle" ), _( "Shrine of the 2nd Circle" ), _( "Shrine of the 3rd Circle" ) };
+    const char * stories[] = {
+        _( "You come across a small shrine attended by a group of novice acolytes.\nIn exchange for your protection, they agree to teach you a simple spell - '%{spell}'." ),
+        _( "You come across an ornate shrine attended by a group of rotund friars.\nIn exchange for your protection, they agree to teach you a spell - '%{spell}'." ),
+        _( "You come across a lavish shrine attended by a group of high priests.\nIn exchange for your protection, they agree to teach you a sophisticated spell - '%{spell}'." )
+    };
+    for ( const int id : Spell::getAllSpellIdsSuitableForSpellBook() ) {
+        const Spell spell( id );
+        const int level = spell.Level();
+        if ( level < 1 || level > 3 ) {
+            continue;
+        }
+        const std::string title = titles[level - 1];
+        std::string body = stories[level - 1];
+        StringReplace( body, "%{spell}", spell.GetName() );
+        const fheroes2::SpellDialogElement card( spell, &hero );
+        if ( !fits( title, body, &card ) || !fits( title, body + _( "\nUnfortunately, you have no Magic Book to record the spell with." ), nullptr )
+             || !fits( title, body + _( "\nUnfortunately, you already have knowledge of this spell, so there is nothing more for them to teach you." ), nullptr )
+             || ( level == 3 && !fits( title, body + _( "\nUnfortunately, you do not have the wisdom to understand the spell, and you are unable to learn it." ), nullptr ) ) ) {
+            return false;
+        }
+    }
+    log << "Hut and shrine dialogs " << checked << ", minimum frame margin " << minMargin << " px" << std::endl;
+    return checked == 175;
+}
+
 static bool workshopGuildReport( std::ostream & log )
 {
     Kingdom & kingdom = world.GetKingdom( 2 );
@@ -514,7 +582,7 @@ static int workshopCheck(Settings & conf)
     if (SDL_getenv("FH2_CHECK_LIST") && found!=1) return 22;
     if ( SDL_getenv( "FH2_CHECK_LIST" ) ) {
         const auto & heroes = world.GetKingdom( 1 ).GetHeroes();
-        if ( heroes.empty() || !workshopSkillReport( *heroes.front(), log ) ) {
+        if ( heroes.empty() || !workshopSkillReport( *heroes.front(), log ) || !workshopLessonTest( *heroes.front(), log ) ) {
             return 23;
         }
         if ( !workshopBuildingReport( log ) ) {
