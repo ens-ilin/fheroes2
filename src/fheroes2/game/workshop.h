@@ -19,6 +19,7 @@
 #include "buildinginfo.h"
 #include "castle.h"
 #include "maps_tiles.h"
+#include "maps_tiles_helper.h"
 #include "mp2.h"
 #include "castle_building_info.h"
 #include "dialog.h"
@@ -689,7 +690,9 @@ static int workshopCheck(Settings & conf)
             if ( sea ) {
                 for ( int y = -5; y <= 5; ++y ) {
                     for ( int x = -7; x <= 7; ++x ) {
-                        map.tiles[center + y * 36 + x].terrainIndex = 0;
+                        // Indices 0-15 draw the shoreline. Use open water around the ship.
+                        auto & tile = map.tiles[center + y * 36 + x];
+                        tile.terrainIndex = 16 + tile.terrainIndex % 14;
                     }
                 }
             }
@@ -698,8 +701,11 @@ static int workshopCheck(Settings & conf)
             // Keep the temporary Watch separate from the scenario used for the map list test.
             const std::string path = System::concatPath( "../Workshop/TestProfile", "Watch.fh2m" );
             const bool seaChest = type == MP2::OBJ_SEA_CHEST;
+            const bool wagon = type == MP2::OBJ_WAGON;
+            const bool flotsam = type == MP2::OBJ_FLOTSAM;
+            const bool fourRewards = seaChest || wagon || flotsam;
             if ( !putAdventureObject( center - 1, group, type ) || !putAdventureObject( center + 1, group, type )
-                 || ( seaChest && ( !putAdventureObject( center - 36, group, type ) || !putAdventureObject( center + 36, group, type ) ) )
+                 || ( fourRewards && ( !putAdventureObject( center - 36, group, type ) || !putAdventureObject( center + 36, group, type ) ) )
                  || !saveTestMap( path ) ) {
                 return false;
             }
@@ -722,35 +728,59 @@ static int workshopCheck(Settings & conf)
                     return false;
                 }
             }
-            for ( const int pos : { center - 1, center + 1 } ) {
-                auto & tile = world.GetTiles( pos );
+            // The first two objects are west and east. Extra rewards are north and south.
+            const int positions[] = { center - 1, center + 1, center - 36, center + 36 };
+            const int count = fourRewards ? 4 : 2;
+            for ( int i = 0; i < count; ++i ) {
+                auto & tile = world.GetTiles( positions[i] );
                 if ( tile.GetObject() != type || tile.isWater() != sea ) {
                     return false;
                 }
-                tile.metadata()[0] = sea ? Artifact::SAILORS_ASTROLABE_MOBILITY : Artifact::GOLDEN_BOW;
-                if ( seaChest || type == MP2::OBJ_TREASURE_CHEST ) {
-                    tile.metadata()[1] = seaChest ? 1000 : 0;
+                Maps::resetObjectMetadata( tile );
+                auto & data = tile.metadata();
+                if ( flotsam ) {
+                    // Both mixed rewards, an empty wreck and wood alone.
+                    constexpr uint32_t wood[] = { 10, 5, 0, 5 };
+                    constexpr uint32_t goldAmount[] = { 500, 200, 0, 0 };
+                    data[0] = wood[i];
+                    data[1] = goldAmount[i];
+                }
+                else if ( i < 2 ) {
+                    data[0] = sea ? Artifact::SAILORS_ASTROLABE_MOBILITY : Artifact::GOLDEN_BOW;
+                    if ( seaChest ) {
+                        data[1] = 1000;
+                    }
+                }
+                else if ( i == 3 ) {
+                    if ( wagon ) {
+                        data[1] = Resource::ORE;
+                        data[2] = 4;
+                    }
+                    else {
+                        data[1] = 1500;
+                    }
                 }
             }
-            if ( seaChest ) {
-                auto & top = world.GetTiles( center - 36 ).metadata();
-                top[0] = Artifact::UNKNOWN;
-                top[1] = 0;
-                auto & bottom = world.GetTiles( center + 36 ).metadata();
-                bottom[0] = Artifact::UNKNOWN;
-                bottom[1] = 1500;
-            }
             const std::string savePath = "../Workshop/" + name + ".sav";
-            if ( GoldInsteadArtifact( type ) != ( seaChest ? 1500u : 1000u ) || !Game::Save( savePath )
+            if ( ( !wagon && !flotsam && GoldInsteadArtifact( type ) != ( seaChest ? 1500u : 1000u ) ) || !Game::Save( savePath )
                  || Game::Load( savePath ) != fheroes2::GameMode::START_GAME || world.GetTiles( center - 1 ).GetObject() != type ) {
                 return false;
+            }
+            if ( wagon || flotsam ) {
+                const Funds cargo = Maps::getFundsFromTile( world.GetTiles( center + 36 ) );
+                const auto & north = world.GetTiles( center - 36 );
+                if ( ( wagon && ( Maps::doesTileContainValuableItems( north ) || cargo.ore != 4 ) )
+                     || ( flotsam && ( Maps::getFundsFromTile( north ).GetValidItemsCount() != 0 || cargo.wood != 5 || cargo.gold != 0 ) ) ) {
+                    return false;
+                }
             }
             log << name << " save and load PASS" << std::endl;
             return true;
         };
         if ( !saveRewards( "LandQA", G::ADVENTURE_TREASURES, MP2::OBJ_TREASURE_CHEST ) || !saveRewards( "SeaQA", G::ADVENTURE_WATER, MP2::OBJ_SEA_CHEST )
              || !saveRewards( "SkeletonQA", G::ADVENTURE_MISCELLANEOUS, MP2::OBJ_SKELETON )
-             || !saveRewards( "SurvivorQA", G::ADVENTURE_WATER, MP2::OBJ_SHIPWRECK_SURVIVOR ) ) {
+             || !saveRewards( "SurvivorQA", G::ADVENTURE_WATER, MP2::OBJ_SHIPWRECK_SURVIVOR )
+             || !saveRewards( "WagonQA", G::ADVENTURE_MISCELLANEOUS, MP2::OBJ_WAGON ) || !saveRewards( "FlotsamQA", G::ADVENTURE_WATER, MP2::OBJ_FLOTSAM ) ) {
             return 45;
         }
     }
