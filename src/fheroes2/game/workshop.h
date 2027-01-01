@@ -660,10 +660,14 @@ static int workshopCheck(Settings & conf)
         map.name = "00 Experience QA";
         map.tiles[gate + 180].objects.swap( map.tiles[gate + 73].objects );
         attacker.customExperience = 22100;
-        const auto putAdventureObject = [&]( int tile, G group, MP2::MapObjectType type ) {
+        const auto putAdventureObject = [&]( int tile, G group, MP2::MapObjectType type, uint32_t variant = 0 ) {
             const auto & objects = Maps::getObjectsByGroup( group );
             for ( uint32_t i = 0; i < objects.size(); ++i ) {
                 if ( objects[i].objectType == type ) {
+                    if ( variant > 0 ) {
+                        --variant;
+                        continue;
+                    }
                     put( tile, group, i );
                     return true;
                 }
@@ -682,6 +686,24 @@ static int workshopCheck(Settings & conf)
         // Set the rewards after loading so normal map generation keeps its random distribution.
         const int center = gate + 36 * 9;
         map.tiles[center].objects.swap( map.tiles[gate + 72].objects );
+        // Move the rival away from the rectangle that will become open water.
+        map.tiles[gate + 180].objects.swap( map.tiles[7 * 36 + 6].objects );
+        // Like the base-game scenario, these test maps only use Succession Wars assets.
+        // Keep the temporary Watch separate from the scenario used for the map list test.
+        const auto loadRewardMap = [&]() {
+            const std::string path = System::concatPath( "../Workshop/TestProfile", "Watch.fh2m" );
+            if ( !saveTestMap( path ) ) {
+                return false;
+            }
+            conf.SetCurrentFileInfo( fi );
+            conf.GetPlayers().SetStartGame();
+            conf.SetCurrentColor( 1 );
+            if ( !world.loadResurrectionMap( path ) || world.GetKingdom( 1 ).GetHeroes().size() != 1 ) {
+                return false;
+            }
+            world.NewDay();
+            return true;
+        };
         const auto rewardMap = map;
         const auto saveRewards = [&]( const std::string & name, const G group, const MP2::MapObjectType type ) {
             map = rewardMap;
@@ -697,25 +719,15 @@ static int workshopCheck(Settings & conf)
                 }
             }
 
-            // Like the base-game scenario, these test maps only use Succession Wars assets.
-            // Keep the temporary Watch separate from the scenario used for the map list test.
-            const std::string path = System::concatPath( "../Workshop/TestProfile", "Watch.fh2m" );
             const bool seaChest = type == MP2::OBJ_SEA_CHEST;
             const bool wagon = type == MP2::OBJ_WAGON;
             const bool flotsam = type == MP2::OBJ_FLOTSAM;
             const bool fourRewards = seaChest || wagon || flotsam;
             if ( !putAdventureObject( center - 1, group, type ) || !putAdventureObject( center + 1, group, type )
                  || ( fourRewards && ( !putAdventureObject( center - 36, group, type ) || !putAdventureObject( center + 36, group, type ) ) )
-                 || !saveTestMap( path ) ) {
+                 || !loadRewardMap() ) {
                 return false;
             }
-            conf.SetCurrentFileInfo( fi );
-            conf.GetPlayers().SetStartGame();
-            conf.SetCurrentColor( 1 );
-            if ( !world.loadResurrectionMap( path ) || world.GetKingdom( 1 ).GetHeroes().size() != 1 ) {
-                return false;
-            }
-            world.NewDay();
             Heroes & collector = *world.GetKingdom( 1 ).GetHeroes().front();
             collector.SetShipMaster( sea );
             auto & bag = collector.GetBagArtifacts();
@@ -783,6 +795,55 @@ static int workshopCheck(Settings & conf)
              || !saveRewards( "WagonQA", G::ADVENTURE_MISCELLANEOUS, MP2::OBJ_WAGON ) || !saveRewards( "FlotsamQA", G::ADVENTURE_WATER, MP2::OBJ_FLOTSAM ) ) {
             return 45;
         }
+
+        // The lean-to pays once. The other three permanent objects refill on day eight.
+        map = rewardMap;
+        map.name = "Supplies QA";
+        const int fire = center + 36;
+        const int shelter = center - 1;
+        const int garden = center + 1;
+        const int wheel = center - 73;
+        const int mill = center - 71;
+        if ( !putAdventureObject( fire, G::ADVENTURE_TREASURES, MP2::OBJ_CAMPFIRE )
+             || !putAdventureObject( shelter, G::ADVENTURE_MISCELLANEOUS, MP2::OBJ_LEAN_TO )
+             || !putAdventureObject( garden, G::ADVENTURE_MISCELLANEOUS, MP2::OBJ_MAGIC_GARDEN )
+             || !putAdventureObject( wheel, G::ADVENTURE_MISCELLANEOUS, MP2::OBJ_WATER_WHEEL, 1 )
+             || !putAdventureObject( mill, G::ADVENTURE_MISCELLANEOUS, MP2::OBJ_WINDMILL ) || !loadRewardMap() ) {
+            return 46;
+        }
+        world.GetKingdom( 1 ).GetHeroes().front()->IncreaseMovePoints( 2000 );
+        const auto reward = []( const int pos ) { return Maps::getFundsFromTile( world.GetTiles( pos ) ); };
+        Maps::setResourceOnTile( world.GetTiles( fire ), Resource::WOOD, 5 );
+        Maps::setResourceOnTile( world.GetTiles( garden ), Resource::GEMS, 5 );
+        Maps::setResourceOnTile( world.GetTiles( shelter ), Resource::ORE, 4 );
+        Maps::setResourceOnTile( world.GetTiles( mill ), Resource::CRYSTAL, 2 );
+        const std::string supplies = "../Workshop/SuppliesQA.sav";
+        if ( !Game::Save( supplies ) || Game::Load( supplies ) != fheroes2::GameMode::START_GAME || world.CountDay() != 1
+             || reward( fire ).wood != 5 || reward( fire ).gold != 500 || reward( shelter ).ore != 4 || reward( garden ).gems != 5
+             || reward( mill ).crystal != 2 || reward( wheel ).gold != 500 ) {
+            return 47;
+        }
+        log << "Supplies QA day 1: camp 5 wood + 500 gold, shelter 4 ore, garden 5 gems, mill 2 crystals, wheel 500 gold" << std::endl;
+        for ( const int pos : { shelter, garden, mill, wheel } ) {
+            Maps::resetObjectInfoOnTile( world.GetTiles( pos ) );
+        }
+        while ( world.CountDay() < 7 ) {
+            world.NewDay();
+            for ( const int pos : { shelter, garden, mill, wheel } ) {
+                if ( reward( pos ).GetValidItemsCount() != 0 ) {
+                    return 48;
+                }
+            }
+        }
+        world.NewDay();
+        const Funds millFunds = reward( mill );
+        const Funds gardenFunds = reward( garden );
+        if ( world.CountDay() != 8 || reward( shelter ).GetValidItemsCount() != 0 || reward( wheel ).gold != 1000
+             || ( gardenFunds.gold != 500 && gardenFunds.gems != 5 ) || millFunds.GetValidItemsCount() != 1
+             || millFunds.wood != 0 || millFunds.gold != 0 || millFunds.getFirstValidResource().second != 2 ) {
+            return 49;
+        }
+        log << "Supplies QA days 1-7 empty, day 8: shelter empty, garden and mill refilled, wheel 1000 gold PASS" << std::endl;
     }
     log << "PASS" << std::endl;
     return 0;
