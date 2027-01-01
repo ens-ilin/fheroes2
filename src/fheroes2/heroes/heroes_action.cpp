@@ -679,7 +679,7 @@ namespace
 
         if ( objectType == MP2::OBJ_BOTTLE ) {
             const MapSign * sign = dynamic_cast<MapSign *>( world.GetMapObject( dst_index ) );
-            fheroes2::showStandardTextMessage( MP2::StringObject( objectType ), ( sign ? sign->message : "No message provided" ), Dialog::OK );
+            fheroes2::showStandardTextMessage( MP2::StringObject( objectType ), sign && !sign->message.empty() ? sign->message : _( "No message provided" ), Dialog::OK );
         }
         else {
             const Funds funds = getFundsFromTile( tile );

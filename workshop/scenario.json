@@ -8,6 +8,7 @@
   "groves": [[4,15],[8,14],[12,13],[15,9],[16,5],[19,30],[20,26],[23,22],[27,21],[31,20],[9,27],[26,8],[12,24],[23,11],[4,24],[31,11],[17,17],[19,19],[7,31],[28,4]],
   "supplies": [[8,8,6],[27,27,6],[5,10,0],[30,25,0],[10,6,2],[25,29,2],[13,16,6],[22,19,6],[18,14,4],[17,21,4],[10,20,5],[25,15,5],[7,22,6],[28,13,6],[21,7,0],[14,28,0],[14,11,2],[21,24,2],[15,19,6],[20,16,6]],
   "newText": {
+    "No message provided": "В бутылке нет записки.",
     "wagon|Your bag is full. You could not take the artifact.": "Сумка полна. Забрать артефакт не удалось.",
     "skeleton|Your bag is full. You receive gold instead of the artifact.": "Среди лохмотьев вы нашли артефакт. В сумке нет места, и взамен вы получаете золото.",
     "sea chest|Your bag is full. You receive a total of %{gold} gold instead.": "В сумке нет места для артефакта. С учётом его стоимости вы получаете %{gold} золота.",
@@ -270,6 +271,13 @@
     ]
   },
   "text": {
+    "You approach the hut and observe a witch inside studying an ancient tome on %{skill}.\n\n": "В избушке на курьих ножках ведьма листает древнюю книгу. На обложке вы видите надпись \"%{skill}\".\n\n",
+    "An ancient and immortal witch living in a hut with bird's legs for stilts teaches you %{skill} for her own inscrutable purposes.": "Что задумала бессмертная старуха, вы так и не узнали. Зато освоили навык \"%{skill}\".",
+    "As you approach, she turns and speaks.\n\"You already know that which I would teach you. I can help you no further.\"": "Ведьма захлопывает книгу.\n\"Да ты и так всё это знаешь! Больше мне тебя учить нечему.\"",
+    "As you approach, she turns and focuses her one glass eye on you.\n\"You already know everything you deserve to learn!\" the witch screeches. \"NOW GET OUT OF MY HOUSE!\"": "Ведьма таращит на вас стеклянный глаз.\n\"У тебя уже восемь навыков! Куда тебе девятый? Вон из моей избы!\"",
+    "already knows this skill": "навык уже изучен",
+    "already has max skills": "нет места для навыка",
+    "already learned": "уже в книге",
     "Ransacking an enemy camp, you discover a hidden cache of treasures.": "В лагере врага вы нашли тайник с золотом и припасами.",
     "The keeper of the mill announces:\n\"Milord, I have been working very hard to provide you with these resources, come back next week for more.\"": "Мельник кланяется.\n\"Милорд, примите эти припасы. На следующей неделе я приготовлю ещё.\"",
     "The keeper of the mill announces:\n\"Milord, I am sorry, there are no resources currently available. Please try again next week.\"": "Мельник разводит руками.\n\"Милорд, припасы уже разобрали. Приходите на следующей неделе.\"",

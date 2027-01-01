@@ -251,7 +251,8 @@ namespace
 
             const Heroes * hero = Interface::GetFocusHeroes();
 
-            if ( hero && hero->HaveSpell( spell ) ) {
+            // A scroll lets the hero cast the spell, but the shrine can still teach it.
+            if ( hero && hero->HaveSpell( spell, true ) ) {
                 str.append( "\n(" );
                 str.append( _( "already learned" ) );
                 str += ')';
