@@ -1041,7 +1041,10 @@ static int workshopCheck(Settings & conf)
             }
         }
         pupil().SetSpellPoints( 35 );
-        if ( !roundTrip( "ManaWeekQA" ) || world.CountDay() != 8 || springUsed( rivalSpring ) || springUsed( eastSpring ) ) {
+        // Loading a save after day 1 skips the initial scouting pass in game_startgame.cpp.
+        world.ClearFog( pupil().GetColor() );
+        if ( !roundTrip( "ManaWeekQA" ) || world.CountDay() != 8 || springUsed( rivalSpring ) || springUsed( eastSpring )
+             || world.GetTiles( center ).isFog( pupil().GetColor() ) || world.GetTiles( rivalSpring ).isFog( pupil().GetColor() ) ) {
             return 64;
         }
         log << "Mana: daily hero limit cleared on day 2, both kingdoms' springs reset on day 8, 200/100 retained PASS" << std::endl;
