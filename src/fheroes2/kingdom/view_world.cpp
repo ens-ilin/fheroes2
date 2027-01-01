@@ -544,37 +544,50 @@ namespace
         clear( 6, 11, 132, 35 );
         title.draw( x + 6, y + 29 - title.height( 132 ) / 2, 132, output );
         bool fits = title.height( 132 ) <= 35;
-        const auto label = [&]( const char * name, int32_t left, int32_t top, int32_t width ) {
-            const fheroes2::Text text( Translation::StringLower( name ), fheroes2::FontType::smallWhite() );
-            fits = fits && text.width() <= width;
-            text.draw( x + left, y + top, output );
+        const auto & source = fheroes2::AGG::GetICN( GetSpriteResource( mode, evil ), 0 );
+        const auto small = fheroes2::FontType::smallWhite();
+        // Keep the original symbols, but measure each pair of labels as a single centered row.
+        const auto drawPair = [&]( const int32_t top, const char * first, const char * second, const int32_t symbolWidth, const auto & drawSymbol ) {
+            const fheroes2::Text left( Translation::StringLower( first ), small );
+            const fheroes2::Text right( second ? Translation::StringLower( second ) : "", small );
+            const int32_t indent = symbolWidth + 2;
+            const int32_t firstWidth = indent + left.width();
+            const int32_t total = firstWidth + ( second ? indent + right.width() : 0 );
+            const int32_t gap = second ? std::min( 9, 132 - total ) : 0;
+            const int32_t start = ( 144 - total - gap ) / 2;
+            fits = fits && total <= 132 && ( !second || gap >= 2 );
+            drawSymbol( start, false );
+            left.draw( x + start + indent, y + top, output );
+            if ( second ) {
+                const int32_t next = start + firstWidth + gap;
+                drawSymbol( next, true );
+                right.draw( x + next + indent, y + top, output );
+            }
         };
-        clear( 22, 172, 43, 14 );
-        clear( 80, 172, 57, 14 );
-        clear( 22, 192, 43, 15 );
-        clear( 79, 192, 58, 15 );
-        clear( 46, 212, 77, 14 );
-        label( _( "Town" ), 24, 173, 41 );
-        label( _( "Mine" ), 83, 173, 54 );
-        label( _( "Hero" ), 24, 193, 41 );
-        label( _( "Artifact" ), 83, 193, 54 );
-        label( _( "Resource" ), 49, 213, 74 );
+        clear( 6, 170, 132, 28 );
+        clear( 6, 198, 132, 30 );
+        drawPair( 173, _( "Town" ), _( "Mine" ), 13, [&]( int32_t pos, bool mine ) {
+            fheroes2::Copy( source, mine ? 66 : 12, 173, output, x + pos, y + 173, mine ? 13 : 10, 12 );
+        } );
+        drawPair( 193, _( "Hero" ), _( "Artifact" ), 12, [&]( int32_t pos, bool artifact ) {
+            fheroes2::Copy( source, artifact ? 66 : 9, 193, output, x + pos, y + 193, 12, 12 );
+        } );
+        drawPair( 213, _( "Resource" ), nullptr, 11, [&]( int32_t pos, bool ) {
+            fheroes2::Copy( source, 34, 213, output, x + pos, y + 213, 11, 11 );
+        } );
 
         if ( mode == ViewWorldMode::ViewResources ) {
             clear( 6, 49, 132, 34 );
             clear( 6, 83, 132, 34 );
-            // Pair longer labels with shorter ones, then center the last row.
-            const auto resource = [&]( const uint32_t type, int32_t left, int32_t top, int32_t width ) {
-                drawResourceMarker( output, 13, resourceToOffsetICN( type ), 0, x + left + 5, y + top + 5 );
-                label( Resource::String( type ), left + 13, top, width - 13 );
+            const auto resources = [&]( int32_t top, int first, int second ) {
+                drawPair( top, Resource::String( first ), second ? Resource::String( second ) : nullptr, 11, [&]( int32_t pos, bool right ) {
+                    drawResourceMarker( output, 13, resourceToOffsetICN( right ? second : first ), 0, x + pos + 5, y + top + 5 );
+                } );
             };
-            resource( Resource::WOOD, 8, 54, 75 );
-            resource( Resource::MERCURY, 85, 54, 52 );
-            resource( Resource::GEMS, 8, 70, 75 );
-            resource( Resource::ORE, 85, 70, 52 );
-            resource( Resource::CRYSTAL, 8, 86, 75 );
-            resource( Resource::SULFUR, 85, 86, 52 );
-            resource( Resource::GOLD, 46, 102, 65 );
+            resources( 54, Resource::WOOD, Resource::MERCURY );
+            resources( 70, Resource::GEMS, Resource::ORE );
+            resources( 86, Resource::CRYSTAL, Resource::SULFUR );
+            resources( 102, Resource::GOLD, Resource::UNKNOWN );
         }
         return fits;
     }
