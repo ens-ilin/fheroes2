@@ -81,6 +81,7 @@
 #include "tools.h"
 #include "translations.h"
 #include "ui_dialog.h"
+#include "ui_language.h"
 #include "ui_monster.h"
 #include "ui_text.h"
 #include "visit.h"
@@ -1753,7 +1754,9 @@ namespace
                 if ( art.isValid() ) {
                     if ( hero.IsFullBagArtifacts() ) {
                         gold = GoldInsteadArtifact( objectType );
-                        msg = _( "After spending hours trying to fish the chest out of the sea, you open it and find %{gold} gold pieces." );
+                        msg = fheroes2::getCurrentLanguage() == fheroes2::SupportedLanguage::Russian
+                                  ? _( "sea chest|Your bag is full. You receive a total of %{gold} gold instead." )
+                                  : _( "After spending hours trying to fish the chest out of the sea, you open it and find %{gold} gold pieces." );
                         StringReplace( msg, "%{gold}", gold );
 
                         const fheroes2::ResourceDialogElement goldUI( Resource::GOLD, std::to_string( gold ) );

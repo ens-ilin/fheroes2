@@ -8,6 +8,7 @@
   "groves": [[4,15],[8,14],[12,13],[15,9],[16,5],[19,30],[20,26],[23,22],[27,21],[31,20],[9,27],[26,8],[12,24],[23,11],[4,24],[31,11],[17,17],[19,19],[7,31],[28,4]],
   "supplies": [[8,8,6],[27,27,6],[5,10,0],[30,25,0],[10,6,2],[25,29,2],[13,16,6],[22,19,6],[18,14,4],[17,21,4],[10,20,5],[25,15,5],[7,22,6],[28,13,6],[21,7,0],[14,28,0],[14,11,2],[21,24,2],[15,19,6],[20,16,6]],
   "newText": {
+    "sea chest|Your bag is full. You receive a total of %{gold} gold instead.": "В сумке нет места для артефакта. С учётом его стоимости вы получаете %{gold} золота.",
     "radar|Puzzle map": "Карта-\nголоволомка",
     "radar|Select destination": "Выберите\nместо",
     "result|No losses": "Без потерь",
@@ -267,6 +268,11 @@
     ]
   },
   "text": {
+    "After spending hours trying to fish the chest out of the sea, you open it and find %{gold} gold pieces.": "С трудом вы подняли сундук на борт. В нём оказалось %{gold} золота.",
+    "After spending hours trying to fish the chest out of the sea, you open it and find %{gold} gold and the %{art}.": "Вы подняли сундук на борт. Внутри вы нашли %{gold} золота и артефакт \"%{art}\".",
+    "After spending hours trying to fish the chest out of the sea, you open it, only to find it empty.": "Вы долго вылавливали сундук из моря. Увы, он оказался пуст.",
+    "After scouring the area, you fall upon a hidden chest, containing the %{gold} gold pieces.": "В сумке нет места для артефакта из ларца. Взамен вы получаете %{gold} золота.",
+    "After scouring the area, you fall upon a hidden chest, containing the ancient artifact %{art}.": "В потайном ларце вы нашли древний артефакт \"%{art}\".",
     "After scouring the area, you fall upon a hidden treasure cache. You may take the gold or distribute the gold to the peasants for experience. Do you wish to keep the gold?": "Вы нашли ларец с золотом. Если раздать золото крестьянам, герой получит опыт.\n\nВзять золото себе?",
     "Need: ": "до уровня: ",
     "Experience allows your heroes to gain levels, increasing their primary and secondary skills.": "Набирая опыт, герой получает новые уровни, повышает основные характеристики и развивает вторичные навыки.",
