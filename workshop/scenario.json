@@ -271,7 +271,7 @@
     ]
   },
   "text": {
-    "You approach the hut and observe a witch inside studying an ancient tome on %{skill}.\n\n": "В избушке на курьих ножках ведьма листает древнюю книгу. На обложке вы видите надпись \"%{skill}\".\n\n",
+    "You approach the hut and observe a witch inside studying an ancient tome on %{skill}.\n\n": "В избушке на курьих ножках ведьма читает книгу \"%{skill}\".\n\n",
     "An ancient and immortal witch living in a hut with bird's legs for stilts teaches you %{skill} for her own inscrutable purposes.": "Что задумала бессмертная старуха, вы так и не узнали. Зато освоили навык \"%{skill}\".",
     "As you approach, she turns and speaks.\n\"You already know that which I would teach you. I can help you no further.\"": "Ведьма захлопывает книгу.\n\"Да ты и так всё это знаешь! Больше мне тебя учить нечему.\"",
     "As you approach, she turns and focuses her one glass eye on you.\n\"You already know everything you deserve to learn!\" the witch screeches. \"NOW GET OUT OF MY HOUSE!\"": "Ведьма таращит на вас стеклянный глаз.\n\"У тебя уже восемь навыков! Куда тебе девятый? Вон из моей избы!\"",

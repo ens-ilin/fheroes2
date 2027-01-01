@@ -195,7 +195,6 @@ static bool workshopGiftTest( std::ostream & log )
     return world.GetEventsDate( 2 ).empty();
 }
 
-// Run after the save/load test. Only the disposable computer player's treasury is used.
 // Match showMessage with a single optional reward, then test both FrameBox borders at 640x480.
 static bool workshopLessonTest( const Heroes & hero, std::ostream & log )
 {
@@ -264,6 +263,7 @@ static bool workshopLessonTest( const Heroes & hero, std::ostream & log )
     return checked == 175;
 }
 
+// Run after the save/load test. Only the disposable computer player's treasury is used.
 static bool workshopGuildReport( std::ostream & log )
 {
     Kingdom & kingdom = world.GetKingdom( 2 );
