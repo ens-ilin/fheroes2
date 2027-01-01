@@ -100,7 +100,7 @@ add('CASLWIND',0,'EXIT')
 group='Книга заклинаний'
 add('BOOK',5,'EXIT',kind='закладка',priority='готово · слой RU')
 group='Обзор мира'
-panel='1 · сверить фон под кнопками'
+panel='готово · панель мини-карты RU'
 legend=' · town · mine · hero · artifact · resource · EXIT'
 for suffix,title in [('HROS','Heroes'),('MINE','Mines'),('RSRC','Resources'),('RTFX','Artifacts'),
                      ('TWNS','Towns'),('WRLD','World'),('_ALL','All')]:

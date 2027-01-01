@@ -114,6 +114,13 @@ screens.update({'../TextRU/world-02/'+k+'.png':v for k,v in {
     'world':'Обзор мира · светлый','zoom':'Мелкий масштаб · светлый','zoom2':'Крупный масштаб · светлый',
     'dark/world':'Обзор мира · тёмный','dark/zoom':'Мелкий масштаб · тёмный','dark/zoom2':'Крупный масштаб · тёмный',
     'en/world':'Обзор мира · английский','panels':'Все 14 панелей и значки ресурсов'}.items()})
+screens.update({'../TextRU/radar-01/'+k+'.png':v for k,v in {
+    'puzzle':'Карта-головоломка · светлая','dark/puzzle':'Карта-головоломка · тёмная',
+    'mines':'Шахты на карте','resources':'Ресурсы на карте','artifacts':'Артефакты на карте',
+    'towns':'Города на карте','heroes':'Герои на карте','all':'Показать всё на карте',
+    'dark/mines':'Шахты · тёмный','dark/resources':'Ресурсы · тёмный','dark/artifacts':'Артефакты · тёмный',
+    'dark/towns':'Города · тёмный','dark/heroes':'Герои · тёмный','dark/all':'Показать всё · тёмный',
+    'portal':'Портал · светлый','dark/portal':'Портал · тёмный','panels':'Панели мини-карты'}.items()})
 if (out/'Осмотр.html').is_file():
     page=page.replace('<!--SKILLS-->', '<p><a style="color:#abd9ca" href="Осмотр.html">Осмотр графики →</a></p><!--SKILLS-->')
 skills=out/'Навыки.html'
