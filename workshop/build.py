@@ -89,6 +89,7 @@ def compile_and_test(local, dest, revision, temp):
             raise ValueError('Oracle and five guilds must reveal the same table')
         shutil.copyfile(tools/'skills.bmp',dest/'skills.bmp')
         shutil.copyfile(tools/'spells.bmp',dest/'spells.bmp')
+        shutil.copyfile(tools/'world.bmp',dest/'world.bmp')
         for d in ('ru-640x480','ru-1280x720','ru-1920x1080','en-640x480'):
             shutil.copytree(menu/d,dest/'reports'/d)
         (dest/'revision.txt').write_text(revision+'\n'+digest(exe)+'  fheroes2.exe\n',encoding='ascii')

@@ -26,6 +26,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <ostream>
 #include <utility>
 
 #include "agg_image.h"
@@ -37,6 +38,7 @@
 #include "heroes.h"
 #include "icn.h"
 #include "image.h"
+#include "image_tool.h"
 #include "interface_base.h"
 #include "interface_border.h"
 #include "interface_gamearea.h"
@@ -50,7 +52,10 @@
 #include "resource.h"
 #include "screen.h"
 #include "settings.h"
+#include "translations.h"
 #include "ui_button.h"
+#include "ui_language.h"
+#include "ui_text.h"
 #include "ui_tool.h"
 #include "world.h"
 
@@ -58,7 +63,6 @@
 
 #if defined( VIEWWORLD_DEBUG_ZOOM_LEVEL )
 #define SAVE_WORLD_MAP
-#include "image_tool.h"
 
 namespace
 {
@@ -179,6 +183,70 @@ namespace
             return 6;
         default:
             return unknownIndex;
+        }
+    }
+
+    // The map and its key share these marks, in LETTER4/6/12 resource order.
+    // Hand-hint each size separately: the smallest disk has just seven usable columns.
+    void drawRussianResourceMark( fheroes2::Image & output, const uint32_t index, const int32_t zoom, const int32_t x, const int32_t y )
+    {
+        struct Mark
+        {
+            int32_t width;
+            std::array<uint16_t, 8> rows;
+        };
+        // Wood, mercury, ore, sulfur, crystal, gems, gold: Д, Рт, Ру, С, К, Са, З.
+        static constexpr Mark marks[3][7] = {
+            {
+                { 5, { 0x0E, 0x0A, 0x0A, 0x1F, 0x11 } },
+                { 7, { 0x70, 0x50, 0x77, 0x42, 0x42 } },
+                { 7, { 0x70, 0x55, 0x75, 0x43, 0x46 } },
+                { 4, { 0x07, 0x08, 0x08, 0x08, 0x07 } },
+                { 4, { 0x09, 0x0A, 0x0C, 0x0A, 0x09 } },
+                { 7, { 0x30, 0x46, 0x41, 0x45, 0x37 } },
+                { 4, { 0x0E, 0x01, 0x06, 0x01, 0x0E } }
+            },
+            {
+                { 7, { 0x1E, 0x12, 0x12, 0x12, 0x22, 0x7F, 0x41 } },
+                { 9, { 0x1C0, 0x120, 0x120, 0x1CF, 0x104, 0x104, 0x104 } },
+                { 9, { 0x1C0, 0x120, 0x129, 0x1C9, 0x107, 0x101, 0x10E } },
+                { 5, { 0x0F, 0x10, 0x10, 0x10, 0x10, 0x10, 0x0F } },
+                { 5, { 0x11, 0x12, 0x14, 0x18, 0x14, 0x12, 0x11 } },
+                { 9, { 0x0E0, 0x100, 0x10E, 0x101, 0x107, 0x109, 0x0EF } },
+                { 5, { 0x1E, 0x01, 0x01, 0x0E, 0x01, 0x01, 0x1E } }
+            },
+            {
+                { 8, { 0x3E, 0x22, 0x22, 0x22, 0x22, 0x42, 0xFF, 0x81 } },
+                { 11, { 0x780, 0x440, 0x440, 0x45F, 0x784, 0x404, 0x404, 0x404 } },
+                { 11, { 0x780, 0x440, 0x451, 0x451, 0x791, 0x40F, 0x401, 0x41E } },
+                { 6, { 0x1E, 0x21, 0x20, 0x20, 0x20, 0x20, 0x21, 0x1E } },
+                { 6, { 0x21, 0x22, 0x24, 0x38, 0x24, 0x22, 0x21, 0x21 } },
+                { 11, { 0x3C0, 0x440, 0x400, 0x41E, 0x401, 0x40F, 0x451, 0x3CF } },
+                { 6, { 0x1E, 0x21, 0x01, 0x0E, 0x01, 0x01, 0x21, 0x1E } }
+            }
+        };
+        constexpr int32_t heights[] = { 5, 7, 8 };
+        const int32_t size = std::min( zoom, 2 );
+        const Mark & mark = marks[size][index];
+        for ( int32_t row = 0; row < heights[size]; ++row ) {
+            for ( int32_t col = 0; col < mark.width; ++col ) {
+                if ( mark.rows[row] & ( 1 << ( mark.width - 1 - col ) ) ) {
+                    fheroes2::SetPixel( output, x - mark.width / 2 + col, y - heights[size] / 2 + row, 35 );
+                }
+            }
+        }
+    }
+
+    void drawResourceMarker( fheroes2::Image & output, const uint32_t icon, const uint32_t letter, const int32_t zoom, const int32_t x, const int32_t y )
+    {
+        const fheroes2::Sprite & sprite = fheroes2::AGG::GetICN( icnPerZoomLevel[zoom], icon );
+        fheroes2::Blit( sprite, output, x - sprite.width() / 2, y - sprite.height() / 2 );
+        if ( fheroes2::getCurrentLanguage() == fheroes2::SupportedLanguage::Russian ) {
+            drawRussianResourceMark( output, letter, zoom, x, y );
+        }
+        else {
+            const fheroes2::Sprite & original = fheroes2::AGG::GetICN( icnLetterPerZoomLevel[zoom], letter );
+            fheroes2::Blit( original, output, x - original.width() / 2, y - original.height() / 2 );
         }
     }
 
@@ -357,10 +425,7 @@ namespace
                 const int32_t dstx = posX * tileSize + tileSize / 2;
                 const int32_t dsty = posY * tileSize + tileSize / 2;
 
-                const fheroes2::Sprite & sprite = fheroes2::AGG::GetICN( icnPerZoomLevel[zoomLevelId], icnIndex );
-                fheroes2::Blit( sprite, cache.cachedImages[zoomLevelId], dstx - sprite.width() / 2, dsty - sprite.height() / 2 );
-                const fheroes2::Sprite & letter = fheroes2::AGG::GetICN( icnLetterPerZoomLevel[zoomLevelId], letterIndex );
-                fheroes2::Blit( letter, cache.cachedImages[zoomLevelId], dstx - letter.width() / 2, dsty - letter.height() / 2 );
+                drawResourceMarker( cache.cachedImages[zoomLevelId], icnIndex, letterIndex, zoomLevelId, dstx, dsty );
             }
         };
 
@@ -465,7 +530,56 @@ namespace
         }
     }
 
-    void drawViewWorldSprite( const fheroes2::Sprite & viewWorldSprite, fheroes2::Display & display, const bool isEvilInterface )
+    bool drawRussianWorldKey( fheroes2::Image & output, const ViewWorldMode mode, const bool evil, const int32_t x, const int32_t y )
+    {
+        const fheroes2::Sprite & stone = fheroes2::AGG::GetICN( evil ? ICN::STONBAKE : ICN::STONBACK, 0 );
+        const auto clear = [&]( int32_t left, int32_t top, int32_t width, int32_t height ) {
+            fheroes2::Copy( stone, left, 11, output, x + left, y + top, width, height );
+        };
+
+        // Keep the decorative border, illustration, symbols and original button wells.
+        const char * const titles[] = { _( "View World" ), _( "View Artifacts" ), _( "View Mines" ), _( "View Resources" ),
+                                        _( "View Heroes" ), _( "View Towns" ), _( "View All" ) };
+        const fheroes2::Text title( titles[static_cast<int>( mode )], fheroes2::FontType::normalYellow() );
+        clear( 6, 11, 132, 35 );
+        title.draw( x + 6, y + 29 - title.height( 132 ) / 2, 132, output );
+        bool fits = title.height( 132 ) <= 35;
+        const auto label = [&]( const char * name, int32_t left, int32_t top, int32_t width ) {
+            const fheroes2::Text text( Translation::StringLower( name ), fheroes2::FontType::smallWhite() );
+            fits = fits && text.width() <= width;
+            text.draw( x + left, y + top, output );
+        };
+        clear( 22, 172, 43, 14 );
+        clear( 80, 172, 57, 14 );
+        clear( 22, 192, 43, 15 );
+        clear( 79, 192, 58, 15 );
+        clear( 46, 212, 77, 14 );
+        label( _( "Town" ), 24, 173, 41 );
+        label( _( "Mine" ), 83, 173, 54 );
+        label( _( "Hero" ), 24, 193, 41 );
+        label( _( "Artifact" ), 83, 193, 54 );
+        label( _( "Resource" ), 49, 213, 74 );
+
+        if ( mode == ViewWorldMode::ViewResources ) {
+            clear( 6, 49, 132, 34 );
+            clear( 6, 83, 132, 34 );
+            // Pair longer labels with shorter ones, then center the last row.
+            const auto resource = [&]( const uint32_t type, int32_t left, int32_t top, int32_t width ) {
+                drawResourceMarker( output, 13, resourceToOffsetICN( type ), 0, x + left + 5, y + top + 5 );
+                label( Resource::String( type ), left + 13, top, width - 13 );
+            };
+            resource( Resource::WOOD, 8, 54, 75 );
+            resource( Resource::MERCURY, 85, 54, 52 );
+            resource( Resource::GEMS, 8, 70, 75 );
+            resource( Resource::ORE, 85, 70, 52 );
+            resource( Resource::CRYSTAL, 8, 86, 75 );
+            resource( Resource::SULFUR, 85, 86, 52 );
+            resource( Resource::GOLD, 46, 102, 65 );
+        }
+        return fits;
+    }
+
+    bool drawViewWorldSprite( const fheroes2::Sprite & viewWorldSprite, fheroes2::Image & display, const bool isEvilInterface, const ViewWorldMode mode )
     {
         const int32_t dstX = display.width() - viewWorldSprite.width() - BORDERWIDTH;
         int32_t dstY = 2 * BORDERWIDTH + RADARWIDTH;
@@ -488,7 +602,54 @@ namespace
         }
 
         fheroes2::Copy( viewWorldSprite, 0, cutHeight, display, dstX, dstY, viewWorldSprite.width(), viewWorldSprite.height() - cutHeight );
+        return fheroes2::getCurrentLanguage() != fheroes2::SupportedLanguage::Russian
+               || drawRussianWorldKey( display, mode, isEvilInterface, dstX, 2 * BORDERWIDTH + RADARWIDTH );
     }
+}
+
+bool workshopWorldTest( std::ostream & log )
+{
+    const int32_t top = 2 * BORDERWIDTH + RADARWIDTH;
+    const int32_t width = RADARWIDTH;
+    fheroes2::Image sheet( width * 7, 2 * 288 + 80 );
+    sheet.fill( 36 );
+    for ( const bool evil : { false, true } ) {
+        for ( int id = 0; id < 7; ++id ) {
+            const ViewWorldMode mode = static_cast<ViewWorldMode>( id );
+            const auto & source = fheroes2::AGG::GetICN( GetSpriteResource( mode, evil ), 0 );
+            fheroes2::Image panel( width + BORDERWIDTH, 480 );
+            fheroes2::Image tall( width + BORDERWIDTH, 720 );
+            if ( source.width() != width || source.height() != 288 || !drawViewWorldSprite( source, panel, evil, mode )
+                 || !drawViewWorldSprite( source, tall, evil, mode ) ) {
+                log << "World key overflow " << id << std::endl;
+                return false;
+            }
+            for ( int row = 0; row < 288; ++row ) {
+                const int32_t offset = ( top + row ) * panel.width();
+                const int32_t extra = row >= 275 ? 240 * panel.width() : 0;
+                if ( std::memcmp( panel.image() + offset, tall.image() + offset + extra, width ) != 0 ) {
+                    return false;
+                }
+            }
+            const auto & zoom = fheroes2::AGG::GetICN( evil ? ICN::LGNDXTRE : ICN::LGNDXTRA, 0 );
+            const auto & exitButton = fheroes2::AGG::GetICN( evil ? ICN::BUTTON_VIEWWORLD_EXIT_EVIL : ICN::BUTTON_VIEWWORLD_EXIT_GOOD, 0 );
+            fheroes2::Blit( zoom, panel, BORDERWIDTH + 16, top + 128 );
+            fheroes2::Blit( exitButton, panel, BORDERWIDTH + 16, top + 236 );
+            fheroes2::Copy( panel, 0, top, sheet, width * id, evil ? 288 : 0, width, 288 );
+        }
+    }
+    for ( uint32_t index = 0; index < 7; ++index ) {
+        if ( resourceToOffsetICN( Resource::getResourceTypeFromIconIndex( index ) ) != index ) {
+            return false;
+        }
+        for ( int zoom = 0; zoom < 3; ++zoom ) {
+            for ( uint32_t icon = 0; icon < 4; ++icon ) {
+                drawResourceMarker( sheet, icon == 3 ? 13 : icon, index, zoom, index * width + 20 + icon * 34, 590 + zoom * 25 );
+            }
+        }
+    }
+    log << "World overview 14 panels at 480/720, 21 resource marks on 4 backgrounds" << std::endl;
+    return fheroes2::Save( sheet, "../Workshop/world.bmp" );
 }
 
 ViewWorld::ZoomROIs::ZoomROIs( const ZoomLevel zoomLevel, const fheroes2::Point & centerInPixels, const fheroes2::Rect & visibleScreenInPixels )
@@ -641,7 +802,7 @@ void ViewWorld::ViewWorldWindow( const int32_t color, const ViewWorldMode mode, 
 
     // "View world" sprite
     const fheroes2::Sprite & viewWorldSprite = fheroes2::AGG::GetICN( GetSpriteResource( mode, isEvilInterface ), 0 );
-    drawViewWorldSprite( viewWorldSprite, display, isEvilInterface );
+    drawViewWorldSprite( viewWorldSprite, display, isEvilInterface, mode );
 
     // Zoom button
     const fheroes2::Point buttonZoomPosition( display.width() - RADARWIDTH + 16, 2 * BORDERWIDTH + RADARWIDTH + 128 );

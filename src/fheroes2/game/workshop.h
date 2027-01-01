@@ -44,6 +44,7 @@ bool workshopPlayerNamesTest( std::ostream & log );
 bool workshopBattleLabelsTest( std::ostream & log );
 bool workshopCombatLabelsTest( std::ostream & log );
 bool workshopBattleResultsTest( std::ostream & log );
+bool workshopWorldTest( std::ostream & log );
 
 static bool workshopMarketReport( std::ostream & log )
 {
@@ -548,6 +549,10 @@ static int workshopCheck(Settings & conf)
 
         if ( !workshopBattleResultsTest( log ) ) {
             return 36;
+        }
+
+        if ( !workshopWorldTest( log ) ) {
+            return 39;
         }
 
         // A separate QA map for the captain, spell book and insufficient ransom dialogs.
