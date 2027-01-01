@@ -64,6 +64,7 @@
 #include "tools.h"
 #include "translations.h"
 #include "ui_castle.h"
+#include "ui_language.h"
 #include "ui_map_interface.h"
 #include "ui_text.h"
 #include "world.h"
@@ -477,8 +478,15 @@ namespace
         case MP2::OBJ_WINDMILL:
         case MP2::OBJ_WATER_WHEEL:
         case MP2::OBJ_MAGIC_GARDEN:
-        case MP2::OBJ_ARTESIAN_SPRING:
         case MP2::OBJ_OBELISK:
+            return showObjectVisitInfo( objectType, kingdom.isVisited( tile ) );
+
+        case MP2::OBJ_ARTESIAN_SPRING:
+            // Only report the current kingdom's visits. A rival may have used the spring out of sight.
+            if ( fheroes2::getCurrentLanguage() == fheroes2::SupportedLanguage::Russian ) {
+                const char * status = kingdom.isVisited( tile ) ? _( "spring|Dry until next week" ) : _( "spring|Not visited by your heroes this week" );
+                return std::string( MP2::StringObject( objectType ) ) + "\n\n" + status;
+            }
             return showObjectVisitInfo( objectType, kingdom.isVisited( tile ) );
 
         case MP2::OBJ_MAGELLANS_MAPS:
@@ -542,6 +550,14 @@ namespace
             return showLocalVisitTileInfo( tile );
 
         case MP2::OBJ_MAGIC_WELL:
+            if ( fheroes2::getCurrentLanguage() == fheroes2::SupportedLanguage::Russian ) {
+                if ( const Heroes * hero = Interface::GetFocusHeroes() ) {
+                    const char * status = hero->isObjectTypeVisited( objectType ) ? _( "well|Already drank today" ) : _( "well|Has not drunk today" );
+                    return std::string( MP2::StringObject( objectType ) ) + "\n\n" + status;
+                }
+            }
+            return showLocalVisitObjectInfo( objectType );
+
         case MP2::OBJ_FOUNTAIN:
         case MP2::OBJ_FAERIE_RING:
         case MP2::OBJ_IDOL:
