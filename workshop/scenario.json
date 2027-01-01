@@ -270,6 +270,15 @@
     ]
   },
   "text": {
+    "Ransacking an enemy camp, you discover a hidden cache of treasures.": "В лагере врага вы нашли тайник с золотом и припасами.",
+    "The keeper of the mill announces:\n\"Milord, I have been working very hard to provide you with these resources, come back next week for more.\"": "Мельник кланяется.\n\"Милорд, примите эти припасы. На следующей неделе я приготовлю ещё.\"",
+    "The keeper of the mill announces:\n\"Milord, I am sorry, there are no resources currently available. Please try again next week.\"": "Мельник разводит руками.\n\"Милорд, припасы уже разобрали. Приходите на следующей неделе.\"",
+    "The keeper of the mill announces:\n\"Milord, I have been working very hard to provide you with this gold, come back next week for more.\"": "Мельник кланяется.\n\"Милорд, примите золото за эту неделю. На следующей неделе будет ещё.\"",
+    "The keeper of the mill announces:\n\"Milord, I am sorry, there is no gold currently available. Please try again next week.\"": "Мельник разводит руками.\n\"Милорд, золото уже забрали. Приходите на следующей неделе.\"",
+    "You've found an abandoned lean-to.\nPoking about, you discover some resources hidden nearby.": "Рядом с заброшенным навесом вы нашли тайник с припасами.",
+    "The lean-to is long abandoned. There is nothing of value here.": "Вы осмотрели заброшенный навес. Здесь ничего не осталось.",
+    "You catch a leprechaun foolishly sleeping amidst a cluster of magic mushrooms.\nIn exchange for his freedom, he guides you to a small pot filled with precious things.": "Среди волшебных грибов вы поймали задремавшего лепрекона. В обмен на свободу он показал вам, где спрятан горшочек с сокровищами.",
+    "You've found a magic garden, the kind of place that leprechauns and faeries like to cavort in, but there is no one here today.\nPerhaps you should try again next week.": "Сегодня в саду нет ни фей, ни лепреконов. Загляните сюда на следующей неделе.",
     "Wagon": "Повозка",
     "You come across an old wagon left by a trader who didn't quite make it to safe terrain.": "Вы нашли старую повозку, брошенную торговцем.",
     "Unfortunately, others have found it first, and the wagon is empty.": "Внутри пусто.",
