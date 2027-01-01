@@ -848,7 +848,9 @@ namespace
             if ( art.isValid() ) {
                 if ( hero.IsFullBagArtifacts() ) {
                     message += '\n';
-                    message.append( _( "Unfortunately, others have found it first, and the wagon is empty." ) );
+                    message.append( fheroes2::getCurrentLanguage() == fheroes2::SupportedLanguage::Russian
+                                        ? _( "wagon|Your bag is full. You could not take the artifact." )
+                                        : _( "Unfortunately, others have found it first, and the wagon is empty." ) );
                     fheroes2::showStandardTextMessage( title, message, Dialog::OK );
                 }
                 else {
