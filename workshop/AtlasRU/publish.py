@@ -163,6 +163,21 @@ screens.update({'../TextRU/shrine-03/'+k+'.png':v for k,v in {
     'light/Shrines/skill':'Изученный навык','light/Shrines/third':'Святилище 3-го круга',
     'light/FullSkills/full':'Восемь навыков','dark/Shrines/hut':'Урок в тёмной теме',
     'dark/Shrines/third':'Огненный шар в тёмной теме','dark/FullSkills/full':'Нет места для навыка'}.items()})
+screens.update({'../TextRU/mana-02/light/Mana/'+k+'.png':v for k,v in {
+    'before':'Колодец · начальный запас магии','well':'Колодец · восстановление магии',
+    'restored':'Колодец · полный запас магии','full':'Колодец · повтор при полном запасе',
+    'daily':'Колодец · повтор в тот же день','after-daily':'Колодец · 99 очков после заклинания',
+    'rival-tip':'Источник · до вашего визита','rival':'Источник · после соперника',
+    'spring':'Источник · двойной запас','double':'Источник · 200 очков из 100',
+    'used-spring':'Источник · подсказка на соседней клетке','weekly':'Источник · повторный визит',
+    'enough':'Источник · запас уже удвоен','dry':'Источник · иссяк без прибавки'}.items()})
+screens.update({'../TextRU/mana-04/'+k+'.png':v for k,v in {
+    'light/Week/well-tip':'Колодец · до первого глотка','light/Week/used-tip':'Колодец · до завтра',
+    'light/Week/refilled':'Источник · новая неделя'}.items()})
+screens.update({'../TextRU/mana-03/'+k+'.png':v for k,v in {
+    'dark/Mana/well':'Колодец · тёмное оформление',
+    'dark/Mana/enough':'Двойной запас · тёмное оформление','dark/Mana/spring':'Источник · тёмное оформление',
+    'en/Mana/well':'Колодец · английский','en/Mana/spring':'Источник · английский'}.items()})
 if (out/'Осмотр.html').is_file():
     page=page.replace('<!--SKILLS-->', '<p><a style="color:#abd9ca" href="Осмотр.html">Осмотр графики →</a></p><!--SKILLS-->')
 skills=out/'Навыки.html'
