@@ -126,6 +126,15 @@ screens.update({'../TextRU/xp-01/'+k+'.png':v for k,v in {
     'reward-help':'Подсказка на звезде','chest':'Золото или опыт','after-help':'Опыт после наград',
     'dark/gazebo':'Беседка · тёмная тема','dark/chest':'Ларец · тёмная тема','en/hero':'Звезда героя · английский',
     'en/gazebo':'Звезда награды · английский','panels':'Звёзды опыта в исходном размере'}.items()})
+screens.update({'../TextRU/chest-02/'+k+'.png':v for k,v in {
+    'land-art':'Ларец · Золотой лук','land-full':'Ларец · полная сумка',
+    'empty':'Пустой морской сундук','sea-gold':'Морской сундук · золото',
+    'sea-art':'Морской сундук · Астролябия и золото','sea-full':'Морской сундук · полная сумка',
+    'skeleton-art':'Останки · находка','skeleton-full':'Останки · полная сумка','skeleton-empty':'Останки · повторный осмотр',
+    'sailor-art':'Награда матроса','sailor-full':'Матрос · полная сумка',
+    'dark/empty':'Пустой сундук · тёмная тема','dark/sea-gold':'Золото · тёмная тема',
+    'dark/sea-art':'Астролябия · тёмная тема','dark/sea-full':'Полная сумка · тёмная тема',
+    'en/sea-full':'Морской сундук · английский','en/skeleton-full':'Останки · английский'}.items()})
 if (out/'Осмотр.html').is_file():
     page=page.replace('<!--SKILLS-->', '<p><a style="color:#abd9ca" href="Осмотр.html">Осмотр графики →</a></p><!--SKILLS-->')
 skills=out/'Навыки.html'

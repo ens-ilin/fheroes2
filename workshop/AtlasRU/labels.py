@@ -102,17 +102,23 @@ for file,items in {
     for h,t in items:
         line=v.count('\n',0,v.index('"'+t+'"'))+1
         dialogs.append([file+'.cpp',line,h or '—',ru(h) if h else '—',t,ru(t)])
-# The chest and gazebo messages share the large experience icon with reward dialogs.
-for file,h,prefix in [('heroes_action','Treasure Chest','After scouring the area, you fall upon a hidden treasure cache.'),
+# Index the actual reward keys, including adjacent C++ string literals in the sailor's reply.
+for file,h,prefix in [('heroes_action','Treasure Chest','After scouring the area, you fall upon a hidden'),
+                      ('heroes_action','Sea Chest','After spending hours trying to fish the chest out of the sea,'),
+                      ('heroes_action','Skeleton',('You come upon the remains','Searching through the tattered clothing')),
+                      ('heroes_action','Shipwreck Survivor',"You've pulled a shipwreck survivor"),
                       ('heroes_action','Gazebo','An old Knight appears on the steps of the gazebo.'),
                       ('experience','Experience','Experience allows your heroes to gain levels,'),
                       ('dialog_chest','Experience','Need: ')]:
     v=source(file)
-    for m in re.finditer(r'_\(\s*("(?:\\.|[^"\\])*")\s*\)',v):
-        if not m[1].startswith('"'+prefix):
-            continue
-        key=ast.literal_eval(m[1])
-        dialogs.append([file+'.cpp',v.count('\n',0,m.start())+1,h,ru(h),key,ru(key)])
+    hits={}
+    for m in re.finditer(r'_\(\s*((?:"(?:\\.|[^"\\])*"\s*)+)\)',v):
+        key=ast.literal_eval('('+m[1]+')')
+        if key.startswith(prefix):
+            # The ordinary gold dialog follows its duplicate in the non-Russian fallback.
+            hits[key]=v.count('\n',0,m.start())+1
+    for key,line in hits.items():
+        dialogs.append([file+'.cpp',line,h,ru(h),key,ru(key)])
 # Ransom is assembled from a separate title, price and shortage.
 v=source('battle_dialogs')
 # Outcome, ransom, casualties and spoils use separate Text objects.
@@ -138,6 +144,11 @@ for h,t in [('%{name} states:',offer),('Captain of %{name} states:',offer),('Sur
 for h,t in [('Retreat','combat|Siege'),('Surrender','combat|No commander'),("Captain's Options",'combat|Captain stays')]:
     if t in mo._catalog:
         dialogs.append(['battle_dialogs.cpp','Мастерская',h,ru(h),t,ru(t)])
+# These two full-bag messages are absent from the upstream 1.1.1 archive.
+for prefix,h in [('sea chest|','Sea Chest'),('skeleton|','Skeleton')]:
+    for key in mo._catalog:
+        if isinstance(key,str) and key.startswith(prefix):
+            dialogs.append(['heroes_action.cpp','Мастерская',h,ru(h),key,ru(key)])
 # The workshop adds explanations that do not occur in the upstream source archive.
 for heading,body in [('Hot Seat','battle|Hot seat'),('battle|No hero','battle|Empty help'),
                      ('','battle|Portrait help'),('battle|Player','battle|Player help'),
