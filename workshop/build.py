@@ -79,7 +79,8 @@ def compile_and_test(local, dest, revision, temp):
             shutil.copyfile(f,target)
         shutil.copyfile(tools/'result.txt',dest/'engine-test.txt')
         for name in ('SiegeQA.fh2m','RansomQA.fh2m','LootQA.fh2m','RadarQA.fh2m','ExperienceQA.fh2m',
-                     'LandQA.sav','SeaQA.sav','SkeletonQA.sav','SurvivorQA.sav','WagonQA.sav','FlotsamQA.sav','SuppliesQA.sav'):
+                     'LandQA.sav','SeaQA.sav','SkeletonQA.sav','SurvivorQA.sav','WagonQA.sav','FlotsamQA.sav','SuppliesQA.sav',
+                     'ShrinesQA.sav','FullSkillsQA.sav','BottlesQA.sav'):
             shutil.copyfile(tools/name,dest/name)
         for name in ('skills.tsv','buildings.tsv','recruitment.tsv','spells.tsv','market.tsv','rankings.tsv','tavern.tsv'):
             (dest/name).write_text((tools/name).read_text('cp1251'),encoding='utf8')

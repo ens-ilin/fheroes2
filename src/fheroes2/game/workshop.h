@@ -20,6 +20,7 @@
 #include "castle.h"
 #include "maps_tiles.h"
 #include "maps_tiles_helper.h"
+#include "maps_objects.h"
 #include "mp2.h"
 #include "castle_building_info.h"
 #include "dialog.h"
@@ -705,18 +706,21 @@ static int workshopCheck(Settings & conf)
             return true;
         };
         const auto rewardMap = map;
+        const auto makeSea = [&]() {
+            for ( int y = -5; y <= 5; ++y ) {
+                for ( int x = -7; x <= 7; ++x ) {
+                    // Indices 0-15 draw the shoreline. Use open water around the ship.
+                    auto & tile = map.tiles[center + y * 36 + x];
+                    tile.terrainIndex = 16 + tile.terrainIndex % 14;
+                }
+            }
+        };
         const auto saveRewards = [&]( const std::string & name, const G group, const MP2::MapObjectType type ) {
             map = rewardMap;
             map.name = name;
             const bool sea = group == G::ADVENTURE_WATER;
             if ( sea ) {
-                for ( int y = -5; y <= 5; ++y ) {
-                    for ( int x = -7; x <= 7; ++x ) {
-                        // Indices 0-15 draw the shoreline. Use open water around the ship.
-                        auto & tile = map.tiles[center + y * 36 + x];
-                        tile.terrainIndex = 16 + tile.terrainIndex % 14;
-                    }
-                }
+                makeSea();
             }
 
             const bool seaChest = type == MP2::OBJ_SEA_CHEST;
@@ -844,6 +848,86 @@ static int workshopCheck(Settings & conf)
             return 49;
         }
         log << "Supplies QA days 1-7 empty, day 8: shelter empty, garden and mill refilled, wheel 1000 gold PASS" << std::endl;
+
+        // The hut teaches just enough Wisdom to return to the third shrine.
+        map = rewardMap;
+        map.name = "Shrines QA";
+        const int first = center - 1;
+        const int second = center + 1;
+        const int third = center - 71;
+        const int hut = center - 73;
+        if ( !putAdventureObject( first, G::ADVENTURE_POWER_UPS, MP2::OBJ_SHRINE_FIRST_CIRCLE )
+             || !putAdventureObject( second, G::ADVENTURE_POWER_UPS, MP2::OBJ_SHRINE_SECOND_CIRCLE )
+             || !putAdventureObject( third, G::ADVENTURE_POWER_UPS, MP2::OBJ_SHRINE_THIRD_CIRCLE )
+             || !putAdventureObject( hut, G::ADVENTURE_MISCELLANEOUS, MP2::OBJ_WITCHS_HUT ) || !loadRewardMap() ) {
+            return 50;
+        }
+        const auto pupil = []() -> Heroes & { return *world.GetKingdom( 1 ).GetHeroes().front(); };
+        const auto roundTrip = []( const std::string & name ) {
+            const std::string path = "../Workshop/" + name + ".sav";
+            return Game::Save( path ) && Game::Load( path ) == fheroes2::GameMode::START_GAME;
+        };
+        Maps::setSpellOnTile( world.GetTiles( first ), Spell::HASTE );
+        Maps::setSpellOnTile( world.GetTiles( second ), Spell::LIGHTNINGBOLT );
+        Maps::setSpellOnTile( world.GetTiles( third ), Spell::FIREBALL );
+        world.GetTiles( hut ).metadata()[0] = Skill::Secondary::WISDOM;
+        pupil().GetSecondarySkills() = Skill::SecSkills{};
+        pupil().IncreaseMovePoints( 2000 );
+        // Reveal the second shrine. The spell is available on a scroll but not yet in the book.
+        pupil().SetVisited( second, Visit::GLOBAL );
+        Artifact scroll( Artifact::SPELL_SCROLL );
+        scroll.SetSpell( Spell::LIGHTNINGBOLT );
+        if ( !pupil().GetBagArtifacts().PushArtifact( scroll ) || !roundTrip( "ShrinesQA" )
+             || !pupil().HaveSpell( Spell::LIGHTNINGBOLT ) || pupil().HaveSpell( Spell::LIGHTNINGBOLT, true )
+             || pupil().HaveSpell( Spell::HASTE, true ) || pupil().HaveSpell( Spell::FIREBALL, true )
+             || Maps::getSpellFromTile( world.GetTiles( first ) ).GetID() != Spell::HASTE
+             || Maps::getSpellFromTile( world.GetTiles( second ) ).GetID() != Spell::LIGHTNINGBOLT
+             || Maps::getSpellFromTile( world.GetTiles( third ) ).GetID() != Spell::FIREBALL ) {
+            return 51;
+        }
+        const auto wisdom = Maps::getSecondarySkillFromWitchsHut( world.GetTiles( hut ) );
+        if ( wisdom.Skill() != Skill::Secondary::WISDOM || wisdom.Level() != Skill::Level::BASIC || pupil().CanLearnSpell( Spell::FIREBALL ) ) {
+            return 52;
+        }
+        pupil().LearnSkill( wisdom );
+        pupil().AppendSpellToBook( Spell::FIREBALL );
+        if ( !pupil().HaveSpell( Spell::FIREBALL, true ) ) {
+            return 53;
+        }
+        pupil().SpellBookDeactivate();
+        pupil().GetSecondarySkills() = Skill::SecSkills{};
+        for ( int id = Skill::Secondary::PATHFINDING; id <= Skill::Secondary::MYSTICISM; ++id ) {
+            if ( id != Skill::Secondary::WISDOM ) {
+                pupil().LearnSkill( Skill::Secondary( id, Skill::Level::BASIC ) );
+            }
+        }
+        if ( !roundTrip( "FullSkillsQA" ) || pupil().HaveSpellBook() || !pupil().HasMaxSecondarySkill() || pupil().HasSecondarySkill( wisdom.Skill() ) ) {
+            return 54;
+        }
+        log << "Shrines and hut: scroll, basic Wisdom, no book and full skills PASS" << std::endl;
+
+        // Keep one authored message intact and simulate missing sign data for the other bottle.
+        map = rewardMap;
+        map.name = "Bottles QA";
+        makeSea();
+        if ( !putAdventureObject( first, G::ADVENTURE_WATER, MP2::OBJ_BOTTLE ) || !putAdventureObject( second, G::ADVENTURE_WATER, MP2::OBJ_BOTTLE ) ) {
+            return 55;
+        }
+        const std::string note = "Meet me at the lighthouse. - Flint";
+        map.signMetadata.at( map.tiles[first].objects.back().id ).message = note;
+        if ( !loadRewardMap() || !world.GetMapObject( second ) ) {
+            return 56;
+        }
+        pupil().SetShipMaster( true );
+        world.RemoveMapObject( world.GetMapObject( second ) );
+        if ( !roundTrip( "BottlesQA" ) || world.GetMapObject( second ) || world.GetTiles( second ).GetObject() != MP2::OBJ_BOTTLE ) {
+            return 57;
+        }
+        const auto * sign = dynamic_cast<const MapSign *>( world.GetMapObject( first ) );
+        if ( !sign || sign->message != note ) {
+            return 58;
+        }
+        log << "Bottles: authored text and missing sign PASS" << std::endl;
     }
     log << "PASS" << std::endl;
     return 0;
