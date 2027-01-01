@@ -41,6 +41,14 @@ namespace Interface
 {
     class BaseInterface;
 
+    enum class RadarPanel
+    {
+        Puzzle,
+        Destination
+    };
+
+    void drawRadarPanel( fheroes2::Image & output, const fheroes2::Rect & area, RadarPanel panel, bool evil );
+
     class Radar final : public BorderWindow
     {
     public:

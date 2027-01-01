@@ -25,6 +25,7 @@
 
 #include <cassert>
 #include <cstring>
+#include <ostream>
 
 #include "agg_image.h"
 #include "castle.h"
@@ -34,6 +35,7 @@
 #include "ground.h"
 #include "heroes.h"
 #include "icn.h"
+#include "image_tool.h"
 #include "interface_base.h"
 #include "interface_gamearea.h"
 #include "localevent.h"
@@ -45,6 +47,8 @@
 #include "settings.h"
 #include "translations.h"
 #include "ui_dialog.h"
+#include "ui_language.h"
+#include "ui_text.h"
 #include "world.h"
 
 #ifdef WITH_DEBUG
@@ -139,6 +143,53 @@ namespace
 
         return false;
     }
+}
+
+namespace
+{
+    const char * radarTitle( const Interface::RadarPanel panel )
+    {
+        return panel == Interface::RadarPanel::Puzzle ? _( "radar|Puzzle map" ) : _( "radar|Select destination" );
+    }
+}
+
+void Interface::drawRadarPanel( fheroes2::Image & output, const fheroes2::Rect & area, const RadarPanel panel, const bool evil )
+{
+    if ( panel == RadarPanel::Puzzle ) {
+        fheroes2::Copy( fheroes2::AGG::GetICN( evil ? ICN::EVIWPUZL : ICN::VIEWPUZL, 0 ), 0, 0, output, area );
+    }
+    else {
+        fheroes2::Blit( fheroes2::AGG::GetICN( evil ? ICN::EVIWDDOR : ICN::VIEWDDOR, 0 ), output, area.x, area.y );
+    }
+
+    if ( fheroes2::getCurrentLanguage() == fheroes2::SupportedLanguage::Russian ) {
+        // The obelisk starts at row 42. Keep the lower panel and the exit button untouched.
+        const fheroes2::Text title( radarTitle( panel ), fheroes2::FontType::normalYellow() );
+        const auto & stone = fheroes2::AGG::GetICN( evil ? ICN::STONBAKE : ICN::STONBACK, 0 );
+        fheroes2::Copy( stone, 6, 11, output, area.x + 6, area.y + 7, 132, 35 );
+        title.draw( area.x + 6, area.y + 7, 132, output );
+    }
+}
+
+bool workshopRadarTest( std::ostream & log )
+{
+    fheroes2::Image sheet( 4 * RADARWIDTH, RADARWIDTH );
+    sheet.fill( 36 );
+    int x = 0;
+    for ( const bool evil : { false, true } ) {
+        for ( const auto panel : { Interface::RadarPanel::Puzzle, Interface::RadarPanel::Destination } ) {
+            const fheroes2::Text title( radarTitle( panel ), fheroes2::FontType::normalYellow() );
+            if ( title.rows( 132 ) != 2 || title.height( 132 ) > 35 ) {
+                return false;
+            }
+            Interface::drawRadarPanel( sheet, { x, 0, RADARWIDTH, RADARWIDTH }, panel, evil );
+            const auto & button = fheroes2::AGG::GetICN( evil ? ICN::BUTTON_EXIT_PUZZLE_DIM_DOOR_EVIL : ICN::BUTTON_EXIT_PUZZLE_DIM_DOOR_GOOD, 0 );
+            fheroes2::Blit( button, sheet, x + 32, RADARWIDTH - 37 );
+            x += RADARWIDTH;
+        }
+    }
+    log << "Radar panels 4, title height <= 35" << std::endl;
+    return fheroes2::Save( sheet, "../Workshop/radar.bmp" );
 }
 
 Interface::Radar::Radar( BaseInterface & interface )

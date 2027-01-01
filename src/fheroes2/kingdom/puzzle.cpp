@@ -172,7 +172,7 @@ namespace
 
         fheroes2::fadeOutDisplay( back.rect(), false );
 
-        fheroes2::Copy( fheroes2::AGG::GetICN( ( isEvilInterface ? ICN::EVIWPUZL : ICN::VIEWPUZL ), 0 ), 0, 0, display, radarArea );
+        Interface::drawRadarPanel( display, radarArea, Interface::RadarPanel::Puzzle, isEvilInterface );
         display.updateNextRenderRoi( radarArea );
 
         fheroes2::Button buttonExit( radarArea.x + 32, radarArea.y + radarArea.height - 37,
@@ -249,7 +249,7 @@ namespace
                 Dialog::FrameBorder::RenderRegular( radarRect );
             }
 
-            fheroes2::Copy( fheroes2::AGG::GetICN( ( isEvilInterface ? ICN::EVIWPUZL : ICN::VIEWPUZL ), 0 ), 0, 0, display, radarArea );
+            Interface::drawRadarPanel( display, radarArea, Interface::RadarPanel::Puzzle, isEvilInterface );
             display.updateNextRenderRoi( radarArea );
 
             buttonExit.draw();

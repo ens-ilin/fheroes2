@@ -45,6 +45,7 @@ bool workshopBattleLabelsTest( std::ostream & log );
 bool workshopCombatLabelsTest( std::ostream & log );
 bool workshopBattleResultsTest( std::ostream & log );
 bool workshopWorldTest( std::ostream & log );
+bool workshopRadarTest( std::ostream & log );
 
 static bool workshopMarketReport( std::ostream & log )
 {
@@ -623,6 +624,18 @@ static int workshopCheck(Settings & conf)
             return 38;
         }
         log << "loot QA map saved" << std::endl;
+        if ( !workshopRadarTest( log ) ) {
+            return 40;
+        }
+        map.name = "00 Radar QA";
+        attacker.customKnowledge = 10;
+        attacker.magicPoints = 100;
+        attacker.secondarySkill[0] = Skill::Secondary::WISDOM;
+        attacker.availableSpells = { Spell::VIEWMINES, Spell::VIEWRESOURCES, Spell::VIEWARTIFACTS, Spell::VIEWTOWNS,
+                                     Spell::VIEWHEROES, Spell::VIEWALL, Spell::DIMENSIONDOOR };
+        if ( !saveBattleMap( "../Workshop/RadarQA.fh2m" ) ) {
+            return 41;
+        }
     }
     log << "PASS" << std::endl;
     return 0;

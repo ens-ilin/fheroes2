@@ -78,7 +78,7 @@ def compile_and_test(local, dest, revision, temp):
             target.parent.mkdir(exist_ok=True,parents=True)
             shutil.copyfile(f,target)
         shutil.copyfile(tools/'result.txt',dest/'engine-test.txt')
-        for name in ('SiegeQA.fh2m','RansomQA.fh2m','LootQA.fh2m'):
+        for name in ('SiegeQA.fh2m','RansomQA.fh2m','LootQA.fh2m','RadarQA.fh2m'):
             shutil.copyfile(tools/name,dest/name)
         for name in ('skills.tsv','buildings.tsv','recruitment.tsv','spells.tsv','market.tsv','rankings.tsv','tavern.tsv'):
             (dest/name).write_text((tools/name).read_text('cp1251'),encoding='utf8')
@@ -90,6 +90,7 @@ def compile_and_test(local, dest, revision, temp):
         shutil.copyfile(tools/'skills.bmp',dest/'skills.bmp')
         shutil.copyfile(tools/'spells.bmp',dest/'spells.bmp')
         shutil.copyfile(tools/'world.bmp',dest/'world.bmp')
+        shutil.copyfile(tools/'radar.bmp',dest/'radar.bmp')
         for d in ('ru-640x480','ru-1280x720','ru-1920x1080','en-640x480'):
             shutil.copytree(menu/d,dest/'reports'/d)
         (dest/'revision.txt').write_text(revision+'\n'+digest(exe)+'  fheroes2.exe\n',encoding='ascii')
