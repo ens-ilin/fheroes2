@@ -1028,14 +1028,14 @@ static int workshopCheck(Settings & conf)
              || world.GetKingdom( 2 ).GetHeroes().front()->isObjectTypeVisited( wellType ) ) {
             return 61;
         }
-        for ( int day = 2; day <= 8; ++day ) {
+        for ( uint32_t expectedDay = 2; expectedDay <= 8; ++expectedDay ) {
             world.NewDay();
-            if ( world.CountDay() != day || pupil().isObjectTypeVisited( wellType ) || pupil().GetSpellPoints() != 200
+            if ( world.CountDay() != expectedDay || pupil().isObjectTypeVisited( wellType ) || pupil().GetSpellPoints() != 200
                  || springUsed( westSpring ) || springUsed( westSpring + 1 ) ) {
                 return 62;
             }
             for ( const int pos : { eastSpring, eastSpring + 1, rivalSpring, rivalSpring + 1 } ) {
-                if ( springUsed( pos ) != ( day < 8 ) ) {
+                if ( springUsed( pos ) != ( expectedDay < 8 ) ) {
                     return 63;
                 }
             }
