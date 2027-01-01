@@ -142,6 +142,13 @@ screens.update({'../TextRU/wagon-01/'+k+'.png':v for k,v in {
     'dark/full':'Повозка · полная сумка в тёмной теме','dark/cargo':'Груз в тёмной теме',
     'dark/nothing':'Пустые обломки в тёмной теме','dark/gold500':'Награда в тёмной теме',
     'en/artifact':'Повозка · английский','en/full':'Полная сумка · английский'}.items()})
+screens.update({'../TextRU/supplies-01/'+k+'.png':v for k,v in {
+    'camp':'Костёр · золото и припасы','shelter':'Тайник у навеса','shelter-again':'Пустой навес',
+    'garden':'Горшочек лепрекона','garden-again':'Пустой волшебный сад','mill':'Припасы мельника',
+    'mill-again':'Мельница · повторный визит','wheel':'Водяное колесо · золото','wheel-again':'Колесо · повторный визит',
+    'dark/camp':'Костёр · тёмная тема','dark/shelter':'Навес · тёмная тема','dark/garden':'Сад · тёмная тема',
+    'dark/mill':'Мельница · тёмная тема','dark/wheel':'Колесо · тёмная тема',
+    'en/garden':'Волшебный сад · английский','en/wheel-again':'Водяное колесо · английский'}.items()})
 if (out/'Осмотр.html').is_file():
     page=page.replace('<!--SKILLS-->', '<p><a style="color:#abd9ca" href="Осмотр.html">Осмотр графики →</a></p><!--SKILLS-->')
 skills=out/'Навыки.html'

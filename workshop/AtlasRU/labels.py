@@ -122,6 +122,22 @@ for file,h,prefix in [('heroes_action','Treasure Chest','After scouring the area
             hits[key]=v.count('\n',0,m.start())+1
     for key,line in hits.items():
         dialogs.append([file+'.cpp',line,h,ru(h),key,ru(key)])
+# Mill and water wheel share their opening line. Read each switch case separately.
+v=source('heroes_action')
+first=v.index('void ActionToPickupResource(')
+last=v.index('void ActionToSkeleton(',first)
+for obj,h in [('CAMPFIRE','Campfire'),('WINDMILL','Windmill'),('WATER_WHEEL','Water Wheel'),
+              ('LEAN_TO','Lean-To'),('MAGIC_GARDEN','Magic Garden')]:
+    camp=obj=='CAMPFIRE'
+    start=v.index(('== ' if camp else 'case ')+'MP2::OBJ_'+obj,first,last)
+    end=v.index('else {' if camp else 'break;',start,last)
+    heading=mo.ngettext(h,h+'s',1) if obj in ('WINDMILL','WATER_WHEEL','MAGIC_GARDEN') else ru(h)
+    rows=[]
+    for m in re.finditer(r'_\(\s*("(?:\\.|[^"\\])*")\s*\)',v[start:end]):
+        key=ast.literal_eval(m[1])
+        rows.append(['heroes_action.cpp',v.count('\n',0,start+m.start())+1,h,heading,plain(key),ru(key)])
+    assert len(rows)==(1 if camp else 2),obj
+    dialogs.extend(rows)
 # Ransom is assembled from a separate title, price and shortage.
 v=source('battle_dialogs')
 # Outcome, ransom, casualties and spoils use separate Text objects.
