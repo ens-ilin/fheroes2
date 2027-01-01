@@ -996,6 +996,55 @@ static int workshopCheck(Settings & conf)
             return 58;
         }
         log << "Bottles: authored text and missing sign PASS" << std::endl;
+
+        // Two wells share a daily limit per hero. Each two-tile spring has a weekly limit across kingdoms.
+        map = rewardMap;
+        map.name = "Mana QA";
+        const int eastSpring = center - 71;
+        const int westSpring = center - 74;
+        const int rivalSpring = center + 3;
+        constexpr auto springType = MP2::OBJ_ARTESIAN_SPRING;
+        constexpr auto wellType = MP2::OBJ_MAGIC_WELL;
+        if ( !putAdventureObject( first, G::ADVENTURE_POWER_UPS, wellType ) || !putAdventureObject( second, G::ADVENTURE_POWER_UPS, wellType, 1 )
+             || !putAdventureObject( eastSpring, G::ADVENTURE_POWER_UPS, springType ) || !putAdventureObject( westSpring, G::ADVENTURE_POWER_UPS, springType )
+             || !putAdventureObject( rivalSpring, G::ADVENTURE_POWER_UPS, springType ) || !loadRewardMap() || world.GetKingdom( 2 ).GetHeroes().empty() ) {
+            return 59;
+        }
+        pupil().SetSpellPoints( 35 );
+        pupil().IncreaseMovePoints( 2000 );
+        // Simulate a rival visiting the far half of the easternmost spring before the player's turn.
+        world.GetKingdom( 2 ).GetHeroes().front()->SetVisitedWideTile( rivalSpring + 1, springType, Visit::GLOBAL );
+        const auto springUsed = []( const int pos ) { return world.isAnyKingdomVisited( MP2::OBJ_ARTESIAN_SPRING, pos ); };
+        if ( !roundTrip( "ManaQA" ) || pupil().GetMaxSpellPoints() != 100 || pupil().GetSpellPoints() != 35 || !pupil().HaveSpell( Spell::VIEWMINES )
+             || !springUsed( rivalSpring ) || !springUsed( rivalSpring + 1 ) || pupil().isVisited( world.GetTiles( rivalSpring ), Visit::GLOBAL )
+             || springUsed( eastSpring ) || springUsed( westSpring ) || pupil().isObjectTypeVisited( wellType ) ) {
+            return 60;
+        }
+        // Exercise the same visit records and calendar as the interactive checks, without changing ManaQA.
+        pupil().SetVisited( first );
+        pupil().SetVisitedWideTile( eastSpring, springType, Visit::GLOBAL );
+        pupil().SetSpellPoints( 2 * pupil().GetMaxSpellPoints() );
+        if ( !pupil().isObjectTypeVisited( wellType ) || pupil().isVisited( world.GetTiles( second ) )
+             || world.GetKingdom( 2 ).GetHeroes().front()->isObjectTypeVisited( wellType ) ) {
+            return 61;
+        }
+        for ( int day = 2; day <= 8; ++day ) {
+            world.NewDay();
+            if ( world.CountDay() != day || pupil().isObjectTypeVisited( wellType ) || pupil().GetSpellPoints() != 200
+                 || springUsed( westSpring ) || springUsed( westSpring + 1 ) ) {
+                return 62;
+            }
+            for ( const int pos : { eastSpring, eastSpring + 1, rivalSpring, rivalSpring + 1 } ) {
+                if ( springUsed( pos ) != ( day < 8 ) ) {
+                    return 63;
+                }
+            }
+        }
+        pupil().SetSpellPoints( 35 );
+        if ( !roundTrip( "ManaWeekQA" ) || world.CountDay() != 8 || springUsed( rivalSpring ) || springUsed( eastSpring ) ) {
+            return 64;
+        }
+        log << "Mana: daily hero limit cleared on day 2, both kingdoms' springs reset on day 8, 200/100 retained PASS" << std::endl;
     }
     log << "PASS" << std::endl;
     return 0;
