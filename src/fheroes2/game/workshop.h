@@ -677,14 +677,15 @@ static int workshopCheck(Settings & conf)
         }
         log << "Experience stars and QA map PASS" << std::endl;
 
-        // Leave one slot free. Collect the left chest first, then the right one with a full bag.
+        // Collect the left reward first, then the right one with a full bag.
         // Set the rewards after loading so normal map generation keeps its random distribution.
         const int center = gate + 36 * 9;
         map.tiles[center].objects.swap( map.tiles[gate + 72].objects );
-        const auto chestMap = map;
-        for ( const bool sea : { false, true } ) {
-            map = chestMap;
-            map.name = sea ? "Sea QA" : "Land QA";
+        const auto rewardMap = map;
+        const auto saveRewards = [&]( const std::string & name, const G group, const MP2::MapObjectType type ) {
+            map = rewardMap;
+            map.name = name;
+            const bool sea = group == G::ADVENTURE_WATER;
             if ( sea ) {
                 for ( int y = -5; y <= 5; ++y ) {
                     for ( int x = -7; x <= 7; ++x ) {
@@ -692,19 +693,21 @@ static int workshopCheck(Settings & conf)
                     }
                 }
             }
-            const auto group = sea ? G::ADVENTURE_WATER : G::ADVENTURE_TREASURES;
-            const auto type = sea ? MP2::OBJ_SEA_CHEST : MP2::OBJ_TREASURE_CHEST;
-            const std::string path = "../Workshop/ChestQA.fh2m";
+
+            // Like the base-game scenario, these test maps only use Succession Wars assets.
+            // Keep the temporary Watch separate from the scenario used for the map list test.
+            const std::string path = System::concatPath( "../Workshop/TestProfile", "Watch.fh2m" );
+            const bool seaChest = type == MP2::OBJ_SEA_CHEST;
             if ( !putAdventureObject( center - 1, group, type ) || !putAdventureObject( center + 1, group, type )
-                 || ( sea && ( !putAdventureObject( center - 36, group, type ) || !putAdventureObject( center + 36, group, type ) ) )
+                 || ( seaChest && ( !putAdventureObject( center - 36, group, type ) || !putAdventureObject( center + 36, group, type ) ) )
                  || !saveTestMap( path ) ) {
-                return 45;
+                return false;
             }
             conf.SetCurrentFileInfo( fi );
             conf.GetPlayers().SetStartGame();
             conf.SetCurrentColor( 1 );
             if ( !world.loadResurrectionMap( path ) || world.GetKingdom( 1 ).GetHeroes().size() != 1 ) {
-                return 46;
+                return false;
             }
             world.NewDay();
             Heroes & collector = *world.GetKingdom( 1 ).GetHeroes().front();
@@ -712,22 +715,24 @@ static int workshopCheck(Settings & conf)
             auto & bag = collector.GetBagArtifacts();
             const Artifact empty( Artifact::UNKNOWN );
             if ( collector.GetIndex() != center || bag.Count( empty ) == 0 ) {
-                return 47;
+                return false;
             }
             while ( bag.Count( empty ) > 1 ) {
                 if ( !bag.PushArtifact( Artifact( Artifact::MEDAL_VALOR ) ) ) {
-                    return 48;
+                    return false;
                 }
             }
             for ( const int pos : { center - 1, center + 1 } ) {
                 auto & tile = world.GetTiles( pos );
                 if ( tile.GetObject() != type || tile.isWater() != sea ) {
-                    return 49;
+                    return false;
                 }
                 tile.metadata()[0] = sea ? Artifact::SAILORS_ASTROLABE_MOBILITY : Artifact::GOLDEN_BOW;
-                tile.metadata()[1] = sea ? 1000 : 0;
+                if ( seaChest || type == MP2::OBJ_TREASURE_CHEST ) {
+                    tile.metadata()[1] = seaChest ? 1000 : 0;
+                }
             }
-            if ( sea ) {
+            if ( seaChest ) {
                 auto & top = world.GetTiles( center - 36 ).metadata();
                 top[0] = Artifact::UNKNOWN;
                 top[1] = 0;
@@ -735,10 +740,18 @@ static int workshopCheck(Settings & conf)
                 bottom[0] = Artifact::UNKNOWN;
                 bottom[1] = 1500;
             }
-            if ( GoldInsteadArtifact( type ) != ( sea ? 1500u : 1000u ) || !Game::Save( sea ? "../Workshop/SeaQA.sav" : "../Workshop/LandQA.sav" ) ) {
-                return 50;
+            const std::string savePath = "../Workshop/" + name + ".sav";
+            if ( GoldInsteadArtifact( type ) != ( seaChest ? 1500u : 1000u ) || !Game::Save( savePath )
+                 || Game::Load( savePath ) != fheroes2::GameMode::START_GAME || world.GetTiles( center - 1 ).GetObject() != type ) {
+                return false;
             }
-            log << map.name << " chest save PASS" << std::endl;
+            log << name << " save and load PASS" << std::endl;
+            return true;
+        };
+        if ( !saveRewards( "LandQA", G::ADVENTURE_TREASURES, MP2::OBJ_TREASURE_CHEST ) || !saveRewards( "SeaQA", G::ADVENTURE_WATER, MP2::OBJ_SEA_CHEST )
+             || !saveRewards( "SkeletonQA", G::ADVENTURE_MISCELLANEOUS, MP2::OBJ_SKELETON )
+             || !saveRewards( "SurvivorQA", G::ADVENTURE_WATER, MP2::OBJ_SHIPWRECK_SURVIVOR ) ) {
+            return 45;
         }
     }
     log << "PASS" << std::endl;
