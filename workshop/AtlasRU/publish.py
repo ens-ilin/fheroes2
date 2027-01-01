@@ -135,6 +135,13 @@ screens.update({'../TextRU/chest-02/'+k+'.png':v for k,v in {
     'dark/empty':'Пустой сундук · тёмная тема','dark/sea-gold':'Золото · тёмная тема',
     'dark/sea-art':'Астролябия · тёмная тема','dark/sea-full':'Полная сумка · тёмная тема',
     'en/sea-full':'Морской сундук · английский','en/skeleton-full':'Останки · английский'}.items()})
+screens.update({'../TextRU/wagon-01/'+k+'.png':v for k,v in {
+    'empty':'Пустая повозка','artifact':'Повозка · артефакт','full':'Повозка · полная сумка',
+    'again':'Повозка · повторный осмотр','cargo':'Повозка · груз руды',
+    'nothing':'Пустые обломки','wood':'Обломки · древесина','gold200':'Обломки · 200 золота','gold500':'Обломки · 500 золота',
+    'dark/full':'Повозка · полная сумка в тёмной теме','dark/cargo':'Груз в тёмной теме',
+    'dark/nothing':'Пустые обломки в тёмной теме','dark/gold500':'Награда в тёмной теме',
+    'en/artifact':'Повозка · английский','en/full':'Полная сумка · английский'}.items()})
 if (out/'Осмотр.html').is_file():
     page=page.replace('<!--SKILLS-->', '<p><a style="color:#abd9ca" href="Осмотр.html">Осмотр графики →</a></p><!--SKILLS-->')
 skills=out/'Навыки.html'

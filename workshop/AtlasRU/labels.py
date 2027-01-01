@@ -107,6 +107,9 @@ for file,h,prefix in [('heroes_action','Treasure Chest','After scouring the area
                       ('heroes_action','Sea Chest','After spending hours trying to fish the chest out of the sea,'),
                       ('heroes_action','Skeleton',('You come upon the remains','Searching through the tattered clothing')),
                       ('heroes_action','Shipwreck Survivor',"You've pulled a shipwreck survivor"),
+                      ('heroes_action','Wagon',('You come across an old wagon','Unfortunately, others have found it first, and the wagon is empty.',
+                                                'Searching inside, you find the','Inside, you find some of the wagon')),
+                      ('heroes_action','Flotsam','You search through the flotsam,'),
                       ('heroes_action','Gazebo','An old Knight appears on the steps of the gazebo.'),
                       ('experience','Experience','Experience allows your heroes to gain levels,'),
                       ('dialog_chest','Experience','Need: ')]:
@@ -115,7 +118,7 @@ for file,h,prefix in [('heroes_action','Treasure Chest','After scouring the area
     for m in re.finditer(r'_\(\s*((?:"(?:\\.|[^"\\])*"\s*)+)\)',v):
         key=ast.literal_eval('('+m[1]+')')
         if key.startswith(prefix):
-            # The ordinary gold dialog follows its duplicate in the non-Russian fallback.
+            # The ordinary gold and empty wagon dialogs follow their full-bag fallbacks.
             hits[key]=v.count('\n',0,m.start())+1
     for key,line in hits.items():
         dialogs.append([file+'.cpp',line,h,ru(h),key,ru(key)])
@@ -144,8 +147,8 @@ for h,t in [('%{name} states:',offer),('Captain of %{name} states:',offer),('Sur
 for h,t in [('Retreat','combat|Siege'),('Surrender','combat|No commander'),("Captain's Options",'combat|Captain stays')]:
     if t in mo._catalog:
         dialogs.append(['battle_dialogs.cpp','Мастерская',h,ru(h),t,ru(t)])
-# These two full-bag messages are absent from the upstream 1.1.1 archive.
-for prefix,h in [('sea chest|','Sea Chest'),('skeleton|','Skeleton')]:
+# These full-bag messages are absent from the upstream 1.1.1 archive.
+for prefix,h in [('sea chest|','Sea Chest'),('skeleton|','Skeleton'),('wagon|','Wagon')]:
     for key in mo._catalog:
         if isinstance(key,str) and key.startswith(prefix):
             dialogs.append(['heroes_action.cpp','Мастерская',h,ru(h),key,ru(key)])
