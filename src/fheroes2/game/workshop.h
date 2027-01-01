@@ -659,7 +659,7 @@ static int workshopCheck(Settings & conf)
         map.name = "00 Experience QA";
         map.tiles[gate + 180].objects.swap( map.tiles[gate + 73].objects );
         attacker.customExperience = 22100;
-        const auto putExperienceObject = [&]( int tile, G group, MP2::MapObjectType type ) {
+        const auto putAdventureObject = [&]( int tile, G group, MP2::MapObjectType type ) {
             const auto & objects = Maps::getObjectsByGroup( group );
             for ( uint32_t i = 0; i < objects.size(); ++i ) {
                 if ( objects[i].objectType == type ) {
@@ -669,13 +669,77 @@ static int workshopCheck(Settings & conf)
             }
             return false;
         };
-        if ( !putExperienceObject( gate + 73, G::ADVENTURE_POWER_UPS, MP2::OBJ_GAZEBO )
-             || !putExperienceObject( gate + 71, G::ADVENTURE_TREASURES, MP2::OBJ_TREASURE_CHEST )
-             || !putExperienceObject( gate + 70, G::ADVENTURE_TREASURES, MP2::OBJ_TREASURE_CHEST )
+        if ( !putAdventureObject( gate + 73, G::ADVENTURE_POWER_UPS, MP2::OBJ_GAZEBO )
+             || !putAdventureObject( gate + 71, G::ADVENTURE_TREASURES, MP2::OBJ_TREASURE_CHEST )
+             || !putAdventureObject( gate + 70, G::ADVENTURE_TREASURES, MP2::OBJ_TREASURE_CHEST )
              || !saveTestMap( "../Workshop/ExperienceQA.fh2m" ) ) {
             return 44;
         }
         log << "Experience stars and QA map PASS" << std::endl;
+
+        // Leave one slot free. Collect the left chest first, then the right one with a full bag.
+        // Set the rewards after loading so normal map generation keeps its random distribution.
+        const int center = gate + 36 * 9;
+        map.tiles[center].objects.swap( map.tiles[gate + 72].objects );
+        const auto chestMap = map;
+        for ( const bool sea : { false, true } ) {
+            map = chestMap;
+            map.name = sea ? "Sea QA" : "Land QA";
+            if ( sea ) {
+                for ( int y = -5; y <= 5; ++y ) {
+                    for ( int x = -7; x <= 7; ++x ) {
+                        map.tiles[center + y * 36 + x].terrainIndex = 0;
+                    }
+                }
+            }
+            const auto group = sea ? G::ADVENTURE_WATER : G::ADVENTURE_TREASURES;
+            const auto type = sea ? MP2::OBJ_SEA_CHEST : MP2::OBJ_TREASURE_CHEST;
+            const std::string path = "../Workshop/ChestQA.fh2m";
+            if ( !putAdventureObject( center - 1, group, type ) || !putAdventureObject( center + 1, group, type )
+                 || ( sea && ( !putAdventureObject( center - 36, group, type ) || !putAdventureObject( center + 36, group, type ) ) )
+                 || !saveTestMap( path ) ) {
+                return 45;
+            }
+            conf.SetCurrentFileInfo( fi );
+            conf.GetPlayers().SetStartGame();
+            conf.SetCurrentColor( 1 );
+            if ( !world.loadResurrectionMap( path ) || world.GetKingdom( 1 ).GetHeroes().size() != 1 ) {
+                return 46;
+            }
+            world.NewDay();
+            Heroes & collector = *world.GetKingdom( 1 ).GetHeroes().front();
+            collector.SetShipMaster( sea );
+            auto & bag = collector.GetBagArtifacts();
+            const Artifact empty( Artifact::UNKNOWN );
+            if ( collector.GetIndex() != center || bag.Count( empty ) == 0 ) {
+                return 47;
+            }
+            while ( bag.Count( empty ) > 1 ) {
+                if ( !bag.PushArtifact( Artifact( Artifact::MEDAL_VALOR ) ) ) {
+                    return 48;
+                }
+            }
+            for ( const int pos : { center - 1, center + 1 } ) {
+                auto & tile = world.GetTiles( pos );
+                if ( tile.GetObject() != type || tile.isWater() != sea ) {
+                    return 49;
+                }
+                tile.metadata()[0] = sea ? Artifact::SAILORS_ASTROLABE_MOBILITY : Artifact::GOLDEN_BOW;
+                tile.metadata()[1] = sea ? 1000 : 0;
+            }
+            if ( sea ) {
+                auto & top = world.GetTiles( center - 36 ).metadata();
+                top[0] = Artifact::UNKNOWN;
+                top[1] = 0;
+                auto & bottom = world.GetTiles( center + 36 ).metadata();
+                bottom[0] = Artifact::UNKNOWN;
+                bottom[1] = 1500;
+            }
+            if ( GoldInsteadArtifact( type ) != ( sea ? 1500u : 1000u ) || !Game::Save( sea ? "../Workshop/SeaQA.sav" : "../Workshop/LandQA.sav" ) ) {
+                return 50;
+            }
+            log << map.name << " chest save PASS" << std::endl;
+        }
     }
     log << "PASS" << std::endl;
     return 0;
