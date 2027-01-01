@@ -121,6 +121,11 @@ screens.update({'../TextRU/radar-01/'+k+'.png':v for k,v in {
     'dark/mines':'Шахты · тёмный','dark/resources':'Ресурсы · тёмный','dark/artifacts':'Артефакты · тёмный',
     'dark/towns':'Города · тёмный','dark/heroes':'Герои · тёмный','dark/all':'Показать всё · тёмный',
     'portal':'Портал · светлый','dark/portal':'Портал · тёмный','panels':'Панели мини-карты'}.items()})
+screens.update({'../TextRU/xp-01/'+k+'.png':v for k,v in {
+    'hero':'Звезда опыта у героя','experience':'Опыт до следующего уровня','gazebo':'Награда в беседке',
+    'reward-help':'Подсказка на звезде','chest':'Золото или опыт','after-help':'Опыт после наград',
+    'dark/gazebo':'Беседка · тёмная тема','dark/chest':'Ларец · тёмная тема','en/hero':'Звезда героя · английский',
+    'en/gazebo':'Звезда награды · английский','panels':'Звёзды опыта в исходном размере'}.items()})
 if (out/'Осмотр.html').is_file():
     page=page.replace('<!--SKILLS-->', '<p><a style="color:#abd9ca" href="Осмотр.html">Осмотр графики →</a></p><!--SKILLS-->')
 skills=out/'Навыки.html'

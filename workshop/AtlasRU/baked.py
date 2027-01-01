@@ -113,7 +113,7 @@ add('VIEWDDOR EVIWDDOR',0,'Select Destination · EXIT',priority=panel)
 add('VIEWPUZL EVIWPUZL',0,'View Puzzle · EXIT',priority=panel)
 group='Герой и награды'
 for name,i in [('HSICONS',1),('EXPMRL',4)]:
-    add(name,i,'EXP',kind='значок опыта',priority='1 · герой и сундук')
+    add(name,i,'EXP',kind='значок опыта',priority='готово · ОПЫТ')
 add('PORTMEDI',0,'Standard',kind='портрет',priority=unused)
 group='Выбор сценария'
 for i,s in enumerate(['S','M','L','XL'],26):

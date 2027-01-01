@@ -102,6 +102,17 @@ for file,items in {
     for h,t in items:
         line=v.count('\n',0,v.index('"'+t+'"'))+1
         dialogs.append([file+'.cpp',line,h or '—',ru(h) if h else '—',t,ru(t)])
+# The chest and gazebo messages share the large experience icon with reward dialogs.
+for file,h,prefix in [('heroes_action','Treasure Chest','After scouring the area, you fall upon a hidden treasure cache.'),
+                      ('heroes_action','Gazebo','An old Knight appears on the steps of the gazebo.'),
+                      ('experience','Experience','Experience allows your heroes to gain levels,'),
+                      ('dialog_chest','Experience','Need: ')]:
+    v=source(file)
+    for m in re.finditer(r'_\(\s*("(?:\\.|[^"\\])*")\s*\)',v):
+        if not m[1].startswith('"'+prefix):
+            continue
+        key=ast.literal_eval(m[1])
+        dialogs.append([file+'.cpp',v.count('\n',0,m.start())+1,h,ru(h),key,ru(key)])
 # Ransom is assembled from a separate title, price and shortage.
 v=source('battle_dialogs')
 # Outcome, ransom, casualties and spoils use separate Text objects.
